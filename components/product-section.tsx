@@ -44,10 +44,12 @@ interface Category {
 
 interface ProductSectionProps {
   locale?: string
+  cmsData?: any
 }
 
 export function ProductSection({
   locale = "id",
+  cmsData,
 }: ProductSectionProps) {
   const [isMounted, setIsMounted] = useState(false)
   const [categories, setCategories] = useState<Category[]>([])
@@ -121,8 +123,13 @@ export function ProductSection({
     }
   }
 
-  const currentContent =
+  const fallbackContent =
     CONTENT_DICTIONARY[locale] || CONTENT_DICTIONARY.id
+  const currentContent = {
+    badge: cmsData?.badge || fallbackContent.badge,
+    title: cmsData?.title || fallbackContent.title,
+    description: cmsData?.description || fallbackContent.description,
+  }
 
   if (!isMounted) {
     return (

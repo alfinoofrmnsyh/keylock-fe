@@ -6,10 +6,10 @@ import Link from "next/link"
 import { Menu, X, Globe, ChevronDown } from "lucide-react"
 import Image from "next/image"
 
-const menuTranslations: Record<string, { home: string; about: string; services: string; products: string; coverage: string; faq: string; cta: string }> = {
-  id: { home: "Beranda", about: "Tentang Kami", services: "Layanan", products: "Produk", coverage: "Cakupan", faq: "FAQ", cta: "Minta Penawaran" },
-  en: { home: "Home", about: "About", services: "Services", products: "Products", coverage: "Coverage", faq: "FAQ", cta: "Request Quotation" },
-  "zh-Hans": { home: "首页", about: "关于我们", services: "全方位服务", products: "系列产品", coverage: "服务范围", faq: "常见问题", cta: "索取价格" }
+const menuTranslations: Record<string, { home: string; about: string; services: string; products: string; gallery: string; articles: string; coverage: string; faq: string; cta: string }> = {
+  id: { home: "Beranda", about: "Tentang Kami", services: "Layanan", products: "Produk", gallery: "Galeri Project", articles: "Artikel", coverage: "Cakupan", faq: "FAQ", cta: "Minta Penawaran" },
+  en: { home: "Home", about: "About", services: "Services", products: "Products", gallery: "Project Gallery", articles: "Articles", coverage: "Coverage", faq: "FAQ", cta: "Request Quotation" },
+  "zh-Hans": { home: "首页", about: "关于我们", services: "全方位服务", products: "系列产品", gallery: "项目展厅", articles: "行业文章", coverage: "服务范围", faq: "常见问题", cta: "索取价格" }
 }
 
 const availableLocales = [
@@ -65,10 +65,10 @@ export function Navbar({ locale = "id" }: NavbarProps) {
   const links = [
     { label: t.home, href: `/${locale}`, isPage: true, isDropdown: false },
     { label: t.about, href: `/${locale}/about`, isPage: true, isDropdown: false },
-    { label: t.services, href: isAtHomepage ? "#services" : `/${locale}#services`, isPage: false, isDropdown: false },
     { label: t.products, href: `/${locale}/products`, isPage: true, isDropdown: true },
-    { label: t.coverage, href: isAtHomepage ? "#coverage" : `/${locale}#coverage`, isPage: false, isDropdown: false },
-    { label: t.faq, href: isAtHomepage ? "#faq" : `/${locale}#faq`, isPage: false, isDropdown: false },
+    { label: t.gallery, href: `/${locale}/gallery`, isPage: true, isDropdown: false },
+    { label: t.articles, href: `/${locale}/articles`, isPage: true, isDropdown: false },
+    { label: t.services, href: isAtHomepage ? "#services" : `/${locale}#services`, isPage: false, isDropdown: false },
   ]
 
   const handleLanguageChange = (e: React.MouseEvent<HTMLAnchorElement>, newLocale: string) => {
@@ -107,7 +107,7 @@ export function Navbar({ locale = "id" }: NavbarProps) {
         </Link>
 
         {/* Desktop Menu */}
-        <div className="hidden items-center gap-8 md:flex">
+        <div className="hidden items-center gap-6 lg:gap-7 md:flex">
           {links.map((l) => {
             const isActive = pathname.startsWith(l.href) && l.href !== `/${locale}`
 
@@ -137,7 +137,7 @@ export function Navbar({ locale = "id" }: NavbarProps) {
             }
 
             return (
-              <Link key={l.href} href={l.href} className={`text-sm font-medium transition-colors ${pathname === l.href ? "text-amber-400 font-semibold" : textStyles}`}>
+              <Link key={l.href} href={l.href} className={`text-sm font-medium whitespace-nowrap transition-colors ${pathname === l.href || isActive ? "text-amber-400 font-semibold" : textStyles}`}>
                 {l.label}
               </Link>
             )

@@ -40,9 +40,10 @@ const CONTENT_DICTIONARY: Record<string, { badge: string; title: string; descrip
 
 interface CoverageProps {
   locale?: string
+  cmsData?: any
 }
 
-export function Coverage({ locale = "id" }: CoverageProps) {
+export function Coverage({ locale = "id", cmsData }: CoverageProps) {
   const [isMounted, setIsMounted] = useState(false)
 
   useEffect(() => {
@@ -52,7 +53,20 @@ export function Coverage({ locale = "id" }: CoverageProps) {
   // Proteksi Hydration
   if (!isMounted) return <section className="bg-background py-24" />
 
-  const currentContent = CONTENT_DICTIONARY[locale] || CONTENT_DICTIONARY["id"]
+  const fallbackContent = CONTENT_DICTIONARY[locale] || CONTENT_DICTIONARY["id"]
+  const currentContent = {
+    ...fallbackContent,
+    ...(cmsData || {}),
+    cities:
+      Array.isArray(cmsData?.cities) && cmsData.cities.length > 0
+        ? cmsData.cities.map((c: any, idx: number) => ({
+            id: c.id || idx + 1,
+            name: c.name,
+            lng: Number(c.lng),
+            lat: Number(c.lat),
+          }))
+        : fallbackContent.cities,
+  }
   const cities = currentContent.cities
 
   return (
@@ -94,7 +108,7 @@ export function Coverage({ locale = "id" }: CoverageProps) {
               </Geographies>
 
               {/* ITERASI DOTS MARKER */}
-              {cities.map((c, i) => (
+              {cities.map((c: any, i: number) => (
                 <Marker key={c.id || i} coordinates={[c.lng, c.lat]}>
                   <motion.circle
                     r={4}
@@ -117,7 +131,7 @@ export function Coverage({ locale = "id" }: CoverageProps) {
 
           {/* GRID CARD DAFTAR KOTA */}
           <div className="grid grid-cols-2 gap-3">
-            {cities.map((c, i) => (
+            {cities.map((c: any, i: number) => (
               <motion.div
                 key={c.id || i}
                 initial={{ opacity: 0, x: 20 }}

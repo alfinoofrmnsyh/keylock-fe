@@ -58,16 +58,25 @@ const CONTENT_DICTIONARY: Record<string, { badge: string; title: string; subtitl
 
 interface WhyChooseUsProps {
   locale?: string;
+  cmsData?: any;
 }
 
-export function WhyChooseUs({ locale = "id" }: WhyChooseUsProps) {
+export function WhyChooseUs({ locale = "id", cmsData }: WhyChooseUsProps) {
   const [isMounted, setIsMounted] = useState(false)
 
   useEffect(() => {
     setIsMounted(true)
   }, [])
 
-  const currentContent = CONTENT_DICTIONARY[locale] || CONTENT_DICTIONARY["id"];
+  const fallbackContent = CONTENT_DICTIONARY[locale] || CONTENT_DICTIONARY["id"];
+  const currentContent = {
+    ...fallbackContent,
+    ...(cmsData || {}),
+    advantages:
+      Array.isArray(cmsData?.advantages) && cmsData.advantages.length > 0
+        ? cmsData.advantages
+        : fallbackContent.advantages,
+  };
 
   if (!isMounted) {
     return <section id="why" className="relative overflow-hidden bg-navy py-24" />
@@ -91,7 +100,7 @@ export function WhyChooseUs({ locale = "id" }: WhyChooseUsProps) {
         />
 
         <div className="mt-14 grid gap-5 sm:grid-cols-2 lg:grid-cols-3">
-          {currentContent.advantages.map((r, i) => {
+          {currentContent.advantages.map((r: any, i: number) => {
             const IconComponent = HARDCODED_ADVANTAGES_ICONS[i] || HelpCircle;
 
             return (

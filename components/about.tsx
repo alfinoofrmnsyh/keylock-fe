@@ -14,6 +14,7 @@ const HARDCODED_ICONS = [
 
 interface AboutProps {
   locale?: string;
+  cmsData?: any;
 }
 
 // Kamus data statis untuk section About
@@ -71,7 +72,7 @@ const aboutContent: Record<string, any> = {
   }
 }
 
-export function About({ locale = "id" }: AboutProps) {
+export function About({ locale = "id", cmsData }: AboutProps) {
   const [isMounted, setIsMounted] = useState(false)
 
   useEffect(() => {
@@ -82,8 +83,20 @@ export function About({ locale = "id" }: AboutProps) {
     return <section id="about" className="relative bg-background py-24" />
   }
 
-  // Ambil data statis sesuai bahasa aktif
-  const data = aboutContent[locale] || aboutContent["id"]
+  // Ambil data CMS jika tersedia, fallback ke kamus lokal
+  const fallbackData = aboutContent[locale] || aboutContent["id"]
+  const data = {
+    ...fallbackData,
+    ...(cmsData || {}),
+    bullet_points:
+      Array.isArray(cmsData?.bullet_points) && cmsData.bullet_points.length > 0
+        ? cmsData.bullet_points
+        : fallbackData.bullet_points,
+    stats:
+      Array.isArray(cmsData?.stats) && cmsData.stats.length > 0
+        ? cmsData.stats
+        : fallbackData.stats,
+  }
 
   return (
     <section id="about" className="relative bg-slate-50 py-24">
@@ -116,18 +129,18 @@ export function About({ locale = "id" }: AboutProps) {
               {data.stats?.map((s: any, i: number) => {
                 const IconComponent = HARDCODED_ICONS[i] || HelpCircle;
                 
-                // Cek apakah s.value bisa diubah menjadi angka
-                const isNumeric = !isNaN(parseFloat(s.value)) && isFinite(s.value);
+                // Cek apakah s.value bisa diubah menjadi angka murni (bukan "24/7")
+                const isNumeric = /^\d+(\.\d+)?$/.test(String(s.value ?? "").trim());
 
                 return (
-                  <Reveal key={s.id} delay={i * 0.1}>
+                  <Reveal key={s.id || i} delay={i * 0.1}>
                     <div className="group rounded-2xl border border-border bg-card p-6 shadow-sm transition-all hover:-translate-y-1 hover:border-amber-300 hover:shadow-lg">
                       <IconComponent className="size-7 text-navy transition-colors group-hover:text-amber-500" />
                       
                       <div className="mt-4 font-display text-3xl font-extrabold text-navy sm:text-4xl">
                         {isNumeric ? (
                           // Jika angka, jalankan animasi Counter
-                          <Counter to={s.value} suffix={s.suffix} />
+                          <Counter to={Number(s.value)} suffix={s.suffix || ""} />
                         ) : (
                           // Jika bukan angka (seperti "24/7"), tampilkan langsung sebagai teks
                           <span>{s.value}</span>

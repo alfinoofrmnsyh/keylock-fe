@@ -16,6 +16,7 @@ const HARDCODED_SERVICES_ICONS = [
 
 interface ServicesProps {
   locale?: string;
+  cmsData?: any;
 }
 
 const servicesContent: Record<string, any> = {
@@ -59,13 +60,21 @@ const servicesContent: Record<string, any> = {
   }
 }
 
-export function Services({ locale = "id" }: ServicesProps) {
+export function Services({ locale = "id", cmsData }: ServicesProps) {
   const [isMounted, setIsMounted] = useState(false)
   useEffect(() => { setIsMounted(true) }, [])
 
   if (!isMounted) return <section id="services" className="relative bg-secondary py-24" />
 
-  const data = servicesContent[locale] || servicesContent["id"]
+  const fallbackData = servicesContent[locale] || servicesContent["id"]
+  const data = {
+    ...fallbackData,
+    ...(cmsData || {}),
+    services:
+      Array.isArray(cmsData?.services) && cmsData.services.length > 0
+        ? cmsData.services
+        : fallbackData.services,
+  }
 
   return (
     <section id="services" className="relative bg-secondary py-24">

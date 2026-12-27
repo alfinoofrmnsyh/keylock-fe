@@ -41,9 +41,10 @@ interface TestimonialItem {
 
 interface TestimonialsProps {
   locale?: string
+  cmsData?: any
 }
 
-export function Testimonials({ locale = "id" }: TestimonialsProps) {
+export function Testimonials({ locale = "id", cmsData }: TestimonialsProps) {
   const [isMounted, setIsMounted] = useState(false)
   const [testimonials, setTestimonials] = useState<TestimonialItem[]>([])
   const [index, setIndex] = useState(0)
@@ -91,8 +92,13 @@ export function Testimonials({ locale = "id" }: TestimonialsProps) {
     return () => clearInterval(t)
   }, [testimonials.length])
 
-  const currentContent =
+  const fallbackContent =
     CONTENT_DICTIONARY[locale] || CONTENT_DICTIONARY.id
+  const currentContent = {
+    badge: cmsData?.badge || fallbackContent.badge,
+    title: cmsData?.title || fallbackContent.title,
+    description: cmsData?.description || fallbackContent.description,
+  }
 
   if (!isMounted) {
     return (

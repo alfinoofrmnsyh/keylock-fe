@@ -3,6 +3,7 @@
 import { motion } from "framer-motion"
 import { Forklift, MessageCircle, ArrowRight } from "lucide-react"
 import { useContact } from "@/hooks/useContact"
+import { trackButtonClick } from "@/lib/analytics"
 
 const CONTENT_DICTIONARY: Record<
   string,
@@ -55,10 +56,15 @@ const GADS_CONVERSION_LABEL = "8m9jCPu8sEceLCd9_xD"
 
 interface FinalCtaProps {
   locale?: string
+  cmsData?: any
 }
 
-export function FinalCta({ locale = "id" }: FinalCtaProps) {
-  const currentContent = CONTENT_DICTIONARY[locale] || CONTENT_DICTIONARY["id"]
+export function FinalCta({ locale = "id", cmsData }: FinalCtaProps) {
+  const fallbackContent = CONTENT_DICTIONARY[locale] || CONTENT_DICTIONARY["id"]
+  const currentContent = {
+    ...fallbackContent,
+    ...(cmsData || {}),
+  }
   const { contact1, contact2, getWhatsAppUrl } = useContact(locale)
 
   const url1 = getWhatsAppUrl(contact1, currentContent.message1)
@@ -115,7 +121,16 @@ export function FinalCta({ locale = "id" }: FinalCtaProps) {
             href={url1}
             target="_blank"
             rel="noopener noreferrer"
-            onClick={trackGadsConversion}
+            onClick={() => {
+              trackGadsConversion()
+              trackButtonClick({
+                eventName: "final_cta_consult_click",
+                buttonLabel: currentContent.btnText1,
+                targetType: "final_cta",
+                targetTitle: "Final CTA - Konsultasi Gratis",
+                locale,
+              })
+            }}
             className="inline-flex h-12 items-center justify-center gap-1 rounded-lg bg-amber-400 px-7 text-sm font-semibold text-navy transition-colors hover:bg-amber-300"
           >
             {currentContent.btnText1} <ArrowRight className="ml-1 size-4" />
@@ -126,7 +141,16 @@ export function FinalCta({ locale = "id" }: FinalCtaProps) {
             href={url2}
             target="_blank"
             rel="noopener noreferrer"
-            onClick={trackGadsConversion}
+            onClick={() => {
+              trackGadsConversion()
+              trackButtonClick({
+                eventName: "final_cta_wa_click",
+                buttonLabel: currentContent.btnText2,
+                targetType: "final_cta",
+                targetTitle: "Final CTA - WhatsApp Sales",
+                locale,
+              })
+            }}
             className="inline-flex h-12 items-center justify-center rounded-lg bg-emerald-500 px-7 text-sm font-semibold text-white transition-colors hover:bg-emerald-400"
           >
             <MessageCircle className="mr-1 size-4" /> {currentContent.btnText2}

@@ -46,6 +46,7 @@ const CONTENT_DICTIONARY: Record<string, { badge: string; title: string; descrip
 
 interface FaqProps {
   locale?: string
+  cmsData?: any
 }
 
 function AccordionItem({ q, a, open, onClick }: { q: string; a: string; open: boolean; onClick: () => void }) {
@@ -78,10 +79,18 @@ function AccordionItem({ q, a, open, onClick }: { q: string; a: string; open: bo
   )
 }
 
-export function Faq({ locale = "id" }: FaqProps) {
+export function Faq({ locale = "id", cmsData }: FaqProps) {
   const [openIndex, setOpenIndex] = useState<number | null>(0)
 
-  const currentContent = CONTENT_DICTIONARY[locale] || CONTENT_DICTIONARY["id"]
+  const fallbackContent = CONTENT_DICTIONARY[locale] || CONTENT_DICTIONARY["id"]
+  const currentContent = {
+    ...fallbackContent,
+    ...(cmsData || {}),
+    faqs:
+      Array.isArray(cmsData?.faqs) && cmsData.faqs.length > 0
+        ? cmsData.faqs
+        : fallbackContent.faqs,
+  }
   const items = currentContent.faqs
 
   return (
@@ -93,7 +102,7 @@ export function Faq({ locale = "id" }: FaqProps) {
           subtitle={currentContent.description}
         />
         <div className="mt-10 flex flex-col gap-3">
-          {items.map((item, i) => (
+          {items.map((item: any, i: number) => (
             <AccordionItem
               key={item.id || i}
               q={item.question}
