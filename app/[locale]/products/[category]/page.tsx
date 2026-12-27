@@ -1,6 +1,7 @@
 import { Suspense } from "react";
+import { notFound } from "next/navigation";
 import SearchBar from "./searchbar";
-import { fetchApiJson } from "@/lib/api";
+import { decodeRouteParam, fetchApiJson } from "@/lib/api";
 import { CategoryProductsClient, type CategoryProduct } from "./category-products-client";
 
 interface ProductsApiResponse {
@@ -51,11 +52,16 @@ export default async function CategoryPage({
   searchParams: Promise<{ [key: string]: string | undefined }>;
 }) {
   const { locale, category } = await params;
+  const decodedCategory = decodeRouteParam(category);
+  if (!decodedCategory) {
+    return notFound();
+  }
+
   const resolvedSearchParams = await searchParams;
   const search = resolvedSearchParams.search || "";
   const page = resolvedSearchParams.page || "1";
 
-  const { products, currentPage, lastPage } = await getProductsByCategory(category, locale, search, page);
+  const { products, currentPage, lastPage } = await getProductsByCategory(decodedCategory, locale, search, page);
 
   return (
     <main className="min-h-screen bg-slate-50 pt-24 pb-20">
@@ -63,7 +69,7 @@ export default async function CategoryPage({
         {/* Container Flex: Judul Kiri, SearchBar Kanan */}
         <div className="flex flex-col md:flex-row justify-between items-center mb-10 gap-6">
           <h1 className="text-3xl sm:text-4xl font-extrabold text-slate-900 capitalize">
-            {decodeURIComponent(category).replace(/-/g, " ")}
+            {decodedCategory.replace(/-/g, " ")}
           </h1>
 
           <Suspense fallback={<div className="w-full md:w-80 h-12 rounded-xl bg-white border-2 border-yellow-500 animate-pulse" />}>
@@ -74,7 +80,7 @@ export default async function CategoryPage({
         <Suspense fallback={null}>
           <CategoryProductsClient
             locale={locale}
-            category={category}
+            category={decodedCategory}
             initialProducts={products}
             initialCurrentPage={currentPage}
             initialLastPage={lastPage}

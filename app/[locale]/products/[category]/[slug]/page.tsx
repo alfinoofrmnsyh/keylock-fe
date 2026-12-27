@@ -1,7 +1,14 @@
+import { cache } from "react";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { sanitizeHtml } from "@/lib/sanitize";
 import { fetchContactData, DEFAULT_CONTACTS } from "@/lib/contact";
-import { fetchApiJson, getLocalizedField } from "@/lib/api";
+import {
+  decodeRouteParam,
+  encodeRouteParamForApi,
+  fetchApiJson,
+  getLocalizedField,
+} from "@/lib/api";
 import { ProductDetailClient, type ProductDetailData } from "./product-detail-client";
 
 interface ProductDetailApiResponse {
@@ -15,19 +22,55 @@ const GADS_LABELS: Record<string, string> = {
   "zh-Hans": "8m9jCPu8sEceLCd9_xD",
 };
 
+const getProductDetail = cache(async (rawSlug: string, locale: string) => {
+  const encodedSlug = encodeRouteParamForApi(rawSlug);
+  if (!encodedSlug) {
+    return { invalid: true as const, res: null };
+  }
+
+  const res = await fetchApiJson<ProductDetailApiResponse>(
+    `/api/products/${encodedSlug}?locale=${encodeURIComponent(locale)}`,
+    { timeoutMs: 3500 }
+  );
+
+  return { invalid: false as const, res };
+});
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string; category: string; slug: string }>;
+}): Promise<Metadata> {
+  const { locale, category, slug } = await params;
+
+  if (!decodeRouteParam(category)) {
+    return {};
+  }
+
+  const { invalid } = await getProductDetail(slug, locale);
+  if (invalid) {
+    return {};
+  }
+
+  return {};
+}
+
 export default async function ProductDetailPage({
   params,
 }: {
   params: Promise<{ locale: string; category: string; slug: string }>;
 }) {
   const { locale, category, slug } = await params;
+  const decodedCategory = decodeRouteParam(category);
+  const decodedSlug = decodeRouteParam(slug);
 
-  const res = await fetchApiJson<ProductDetailApiResponse>(
-    `/api/products/${encodeURIComponent(slug)}?locale=${encodeURIComponent(locale)}`,
-    { timeoutMs: 3500 }
-  );
+  if (!decodedCategory || !decodedSlug) {
+    return notFound();
+  }
 
-  if (res.status === 404) {
+  const { invalid, res } = await getProductDetail(slug, locale);
+
+  if (invalid || !res || res.status === 404) {
     return notFound();
   }
 
@@ -46,7 +89,7 @@ export default async function ProductDetailPage({
   } else if (res.ok && !res.data?.data) {
     return notFound();
   } else {
-    console.error(`[ProductDetailPage] Server fetch failed for slug="${slug}", locale="${locale}":`, res.error);
+    console.error(`[ProductDetailPage] Server fetch failed for slug="${decodedSlug}", locale="${locale}":`, res.error);
   }
 
   const currentGadsLabel = GADS_LABELS[locale] || GADS_LABELS.id;
@@ -54,8 +97,8 @@ export default async function ProductDetailPage({
   return (
     <ProductDetailClient
       locale={locale}
-      category={category}
-      slug={slug}
+      category={decodedCategory}
+      slug={decodedSlug}
       gadsLabel={currentGadsLabel}
       initialProduct={initialProduct}
       initialSanitizedDesc={initialSanitizedDesc}

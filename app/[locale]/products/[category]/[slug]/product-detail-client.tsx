@@ -7,7 +7,13 @@ import { ArrowLeft } from "lucide-react";
 import { ProductWhatsAppButton } from "@/components/product-whatsapp-button";
 import { useContact } from "@/hooks/useContact";
 import { buildWhatsAppUrl, DEFAULT_CONTACTS } from "@/lib/contact";
-import { fetchApiJson, getLocalizedField, resolveImageUrl } from "@/lib/api";
+import {
+  decodeRouteParam,
+  encodeRouteParamForApi,
+  fetchApiJson,
+  getLocalizedField,
+  resolveImageUrl,
+} from "@/lib/api";
 import { sanitizeHtml } from "@/lib/sanitize";
 
 export interface ProductDetailData {
@@ -63,8 +69,15 @@ export function ProductDetailClient({
       setNotFoundState(false);
       setFetchError(false);
 
+      const encodedSlug = encodeRouteParamForApi(slug);
+      if (!encodedSlug) {
+        setNotFoundState(true);
+        setLoading(false);
+        return;
+      }
+
       const res = await fetchApiJson<ProductDetailApiResponse>(
-        `/api/products/${encodeURIComponent(slug)}?locale=${encodeURIComponent(locale)}`,
+        `/api/products/${encodedSlug}?locale=${encodeURIComponent(locale)}`,
         { timeoutMs: 10000 }
       );
 
@@ -95,7 +108,8 @@ export function ProductDetailClient({
     };
   }, [slug, locale, initialProduct, reloadNonce]);
 
-  const backHref = `/${locale}/products/${category}`;
+  const safeCategory = decodeRouteParam(category) ?? category;
+  const backHref = `/${locale}/products/${encodeURIComponent(safeCategory)}`;
   const backLabel = locale === "en" ? "Back" : locale === "zh-Hans" ? "返回" : "Kembali";
 
   if (loading) {
