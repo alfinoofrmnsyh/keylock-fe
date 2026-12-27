@@ -1,5 +1,7 @@
 export function getApiBaseUrl(): string {
-  const raw = process.env.NEXT_PUBLIC_API_URL?.trim() || "";
+  const serverRaw =
+    typeof window === "undefined" ? process.env.API_URL?.trim() || "" : "";
+  const raw = serverRaw || process.env.NEXT_PUBLIC_API_URL?.trim() || "";
   return raw.replace(/\/+$/, "");
 }
 

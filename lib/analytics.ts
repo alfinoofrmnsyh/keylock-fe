@@ -58,6 +58,7 @@ function getAttributionParams(): {
 
 function sendTrackPayload(body: Record<string, unknown>): void {
   if (typeof window === "undefined") return
+  if (process.env.NEXT_PUBLIC_DISABLE_ANALYTICS === "true") return
   const apiUrl = getApiUrl()
   if (!apiUrl) return
 

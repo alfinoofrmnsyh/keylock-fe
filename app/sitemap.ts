@@ -70,7 +70,7 @@ async function fetchSitemapJson<T>(path: string): Promise<T> {
 
   const res = await fetch(url, {
     next: { revalidate },
-    signal: AbortSignal.timeout(5000),
+    signal: AbortSignal.timeout(8000),
     headers: {
       Accept: "application/json",
       "X-Locale": DEFAULT_LOCALE,
@@ -117,45 +117,42 @@ async function fetchAllItems<T>(path: string): Promise<T[]> {
 
 /**
  * Resilient fetch untuk endpoint CMS opsional (/api/galleries, /api/articles).
- * Jika endpoint belum tersedia di produksi (HTTP 404), kembalikan [] tanpa menjatuhkan seluruh sitemap.
+ * HANYA mengabaikan HTTP 404 (endpoint belum tersedia di backend produksi).
+ * Error 5xx, status gagal lainnya, atau timeout/network error TETAP melempar error
+ * agar sitemap tidak diam-diam mengembalikan daftar terpotong berstatus 200.
  */
 async function fetchOptionalItems<T>(path: string): Promise<T[]> {
   const baseUrl = getSitemapApiBaseUrl();
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
   const url = `${baseUrl}${normalizedPath}`;
 
-  try {
-    const res = await fetch(url, {
-      next: { revalidate },
-      signal: AbortSignal.timeout(5000),
-      headers: {
-        Accept: "application/json",
-        "X-Locale": DEFAULT_LOCALE,
-      },
-    });
+  const res = await fetch(url, {
+    next: { revalidate },
+    signal: AbortSignal.timeout(8000),
+    headers: {
+      Accept: "application/json",
+      "X-Locale": DEFAULT_LOCALE,
+    },
+  });
 
-    if (res.status === 404) {
-      console.warn(`[sitemap] Optional endpoint not available (404): ${path}`);
-      return [];
-    }
-
-    if (!res.ok) {
-      console.warn(`[sitemap] Optional endpoint returned HTTP ${res.status}: ${path}`);
-      return [];
-    }
-
-    const payload = (await res.json()) as T[] | PaginatedLikeResponse<T>;
-    if (Array.isArray(payload)) {
-      return payload;
-    }
-    if (payload && Array.isArray(payload.data)) {
-      return payload.data;
-    }
-    return [];
-  } catch (err) {
-    console.warn(`[sitemap] Optional endpoint fetch skipped for ${path}:`, err);
+  if (res.status === 404) {
+    console.warn(`[sitemap] Optional endpoint not deployed (404): ${path}`);
     return [];
   }
+
+  if (!res.ok) {
+    throw new Error(`[sitemap] Optional endpoint failed: HTTP ${res.status} from ${url}`);
+  }
+
+  const payload = (await res.json()) as T[] | PaginatedLikeResponse<T>;
+  if (Array.isArray(payload)) {
+    return payload;
+  }
+  if (payload && Array.isArray(payload.data)) {
+    return payload.data;
+  }
+
+  throw new Error(`[sitemap] Unexpected JSON payload from optional endpoint ${path}`);
 }
 
 function buildLocalizedEntries(

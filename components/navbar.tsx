@@ -71,15 +71,30 @@ export function Navbar({ locale = "id" }: NavbarProps) {
     { label: t.services, href: isAtHomepage ? "#services" : `/${locale}#services`, isPage: false, isDropdown: false },
   ]
 
+  const isArticleDetailPage = /^\/(id|en|zh-Hans)\/articles\/[^/]+/.test(pathname)
+
+  const resolveLanguageTarget = (newLocale: string): string => {
+    // Pada halaman detail artikel, cek link hreflang di <head> agar tidak mengarahkan ke 404
+    // ketika terjemahan artikel untuk bahasa tujuan belum tersedia.
+    if (isArticleDetailPage && typeof document !== "undefined") {
+      const altLink = document.head.querySelector(
+        `link[rel="alternate"][hreflang="${newLocale}"]`
+      )
+      if (!altLink) {
+        return `/${newLocale}/articles`
+      }
+    }
+
+    const segments = pathname.split("/")
+    segments[1] = newLocale
+    return segments.join("/") || `/${newLocale}`
+  }
+
   const handleLanguageChange = (e: React.MouseEvent<HTMLAnchorElement>, newLocale: string) => {
     e.preventDefault()
     setLangOpen(false)
     setOpen(false)
-    
-    // Logic untuk mengganti locale di URL
-    const segments = pathname.split("/")
-    segments[1] = newLocale
-    router.push(segments.join("/"))
+    router.push(resolveLanguageTarget(newLocale))
   }
 
   // Helper styles
