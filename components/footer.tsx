@@ -5,6 +5,8 @@ import { usePathname } from "next/navigation"
 import { Truck, MapPin, Phone, Mail, MessageCircle, Globe, Send, Share2 } from "lucide-react"
 import Image from "next/image"
 import { useContact } from "@/hooks/useContact"
+import { useHomepage } from "@/hooks/useHomepage"
+import { trackButtonClick } from "@/lib/analytics"
 
 const COMMON_CONFIG = {
   address: "Jl. Arteri KIIC Rolling Hills Ruko Pacifik Plaza No. 91, Margakaya, Kec. Telukjambe Barat, Karawang, Jawa Barat 41361",
@@ -113,8 +115,21 @@ export function Footer({ locale = "id" }: FooterProps) {
   const currentYear = new Date().getFullYear()
   const pathname = usePathname()
   const { footerPhone, footerPhoneDisplay, footerWhatsapp, getWhatsAppUrl } = useContact(locale)
+  const homepageCms = useHomepage(locale)
+  const cmsFooter = homepageCms?.footer_section
 
-  const currentContent = CONTENT_DICTIONARY[locale] || CONTENT_DICTIONARY["id"]
+  const fallbackContent = CONTENT_DICTIONARY[locale] || CONTENT_DICTIONARY["id"]
+  const currentContent = {
+    ...fallbackContent,
+    ...(cmsFooter || {}),
+    navigation:
+      Array.isArray(cmsFooter?.navigation) && cmsFooter.navigation.length > 0
+        ? cmsFooter.navigation
+        : fallbackContent.navigation,
+  }
+  const addressText = cmsFooter?.address || COMMON_CONFIG.address
+  const emailText = cmsFooter?.email || COMMON_CONFIG.email
+  const mapsUrl = cmsFooter?.google_maps_url || COMMON_CONFIG.google_maps_url
   const isAtHomepage = pathname === `/${locale}` || pathname === `/${locale}/`
 
   // FUNGSI BARU: Mengirim event ke GTM
@@ -166,7 +181,7 @@ export function Footer({ locale = "id" }: FooterProps) {
             </div>
           </div>
 
-          {currentContent.navigation.map((col) => (
+          {currentContent.navigation.map((col: any) => (
             <div key={col.title} className="lg:pl-6">
             <h2 className="font-heading text-sm font-semibold uppercase tracking-wider text-white">
               {col.title}
@@ -198,7 +213,7 @@ export function Footer({ locale = "id" }: FooterProps) {
             <ul className="mt-4 space-y-3 text-sm text-slate-400">
               <li className="flex gap-2.5 text-justify">
                 <MapPin className="size-4 shrink-0 text-amber-400 mt-0.5" />
-                {COMMON_CONFIG.address}
+                {addressText}
               </li>
               <li className="flex gap-2.5 items-center">
                 <Phone className="size-4 shrink-0 text-amber-400" />
@@ -206,7 +221,7 @@ export function Footer({ locale = "id" }: FooterProps) {
               </li>
               <li className="flex gap-2.5 items-center">
                 <Mail className="size-4 shrink-0 text-amber-400" />
-                <a href={`mailto:${COMMON_CONFIG.email}`} className="hover:text-white transition-colors">{COMMON_CONFIG.email}</a>
+                <a href={`mailto:${emailText}`} className="hover:text-white transition-colors">{emailText}</a>
               </li>
             </ul>
             
@@ -215,7 +230,16 @@ export function Footer({ locale = "id" }: FooterProps) {
                 href={getWhatsAppUrl(footerWhatsapp)}
                 target="_blank"
                 rel="noopener noreferrer"
-                onClick={trackGadsConversion}
+                onClick={() => {
+                  trackGadsConversion()
+                  trackButtonClick({
+                    eventName: "footer_wa_click",
+                    buttonLabel: currentContent.waLabel,
+                    targetType: "footer",
+                    targetTitle: "Footer - WhatsApp",
+                    locale,
+                  })
+                }}
                 className="inline-flex items-center gap-2 rounded-lg bg-emerald-500 px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-emerald-400"
               >
                 <MessageCircle className="size-4" /> {currentContent.waLabel}
@@ -224,11 +248,11 @@ export function Footer({ locale = "id" }: FooterProps) {
           </div>
         </div>
 
-        {COMMON_CONFIG.google_maps_url && (
+        {mapsUrl && (
           <div className="mt-12 overflow-hidden rounded-2xl border border-white/10">
             <iframe
               title="Lokasi Kantor Keylock"
-              src={COMMON_CONFIG.google_maps_url}
+              src={mapsUrl}
               className="h-64 w-full border-0"
               loading="lazy"
               referrerPolicy="no-referrer-when-downgrade"

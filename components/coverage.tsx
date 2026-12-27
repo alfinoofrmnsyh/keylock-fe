@@ -40,19 +40,30 @@ const CONTENT_DICTIONARY: Record<string, { badge: string; title: string; descrip
 
 interface CoverageProps {
   locale?: string
+  cmsData?: any
 }
 
-export function Coverage({ locale = "id" }: CoverageProps) {
+export function Coverage({ locale = "id", cmsData }: CoverageProps) {
   const [isMounted, setIsMounted] = useState(false)
 
   useEffect(() => {
     setIsMounted(true)
   }, [])
 
-  // Proteksi Hydration
-  if (!isMounted) return <section className="bg-background py-24" />
-
-  const currentContent = CONTENT_DICTIONARY[locale] || CONTENT_DICTIONARY["id"]
+  const fallbackContent = CONTENT_DICTIONARY[locale] || CONTENT_DICTIONARY["id"]
+  const currentContent = {
+    ...fallbackContent,
+    ...(cmsData || {}),
+    cities:
+      Array.isArray(cmsData?.cities) && cmsData.cities.length > 0
+        ? cmsData.cities.map((c: any, idx: number) => ({
+            id: c.id || idx + 1,
+            name: c.name,
+            lng: Number(c.lng),
+            lat: Number(c.lat),
+          }))
+        : fallbackContent.cities,
+  }
   const cities = currentContent.cities
 
   return (
@@ -65,8 +76,9 @@ export function Coverage({ locale = "id" }: CoverageProps) {
         />
 
         <div className="mt-12 grid items-center gap-10 lg:grid-cols-[1.4fr_1fr]">
-          {/* PETA MAPS */}
+          {/* PETA MAPS — render SVG peta interaktif hanya setelah mount agar bebas hydration mismatch */}
           <div className="relative overflow-hidden rounded-3xl border border-border bg-secondary min-h-[400px] flex items-center justify-center">
+            {isMounted ? (
             <ComposableMap
               projection="geoMercator"
               projectionConfig={{ scale: 850, center: [118, -2.5] }}
@@ -94,7 +106,7 @@ export function Coverage({ locale = "id" }: CoverageProps) {
               </Geographies>
 
               {/* ITERASI DOTS MARKER */}
-              {cities.map((c, i) => (
+              {cities.map((c: any, i: number) => (
                 <Marker key={c.id || i} coordinates={[c.lng, c.lat]}>
                   <motion.circle
                     r={4}
@@ -113,11 +125,14 @@ export function Coverage({ locale = "id" }: CoverageProps) {
                 </Marker>
               ))}
             </ComposableMap>
+            ) : (
+              <div className="w-full h-[400px] bg-secondary" aria-hidden="true" />
+            )}
           </div>
 
           {/* GRID CARD DAFTAR KOTA */}
           <div className="grid grid-cols-2 gap-3">
-            {cities.map((c, i) => (
+            {cities.map((c: any, i: number) => (
               <motion.div
                 key={c.id || i}
                 initial={{ opacity: 0, x: 20 }}

@@ -6,10 +6,10 @@ import Link from "next/link"
 import { Menu, X, Globe, ChevronDown } from "lucide-react"
 import Image from "next/image"
 
-const menuTranslations: Record<string, { home: string; about: string; services: string; products: string; coverage: string; faq: string; cta: string }> = {
-  id: { home: "Beranda", about: "Tentang Kami", services: "Layanan", products: "Produk", coverage: "Cakupan", faq: "FAQ", cta: "Minta Penawaran" },
-  en: { home: "Home", about: "About", services: "Services", products: "Products", coverage: "Coverage", faq: "FAQ", cta: "Request Quotation" },
-  "zh-Hans": { home: "首页", about: "关于我们", services: "全方位服务", products: "系列产品", coverage: "服务范围", faq: "常见问题", cta: "索取价格" }
+const menuTranslations: Record<string, { home: string; about: string; services: string; products: string; gallery: string; articles: string; coverage: string; faq: string; cta: string }> = {
+  id: { home: "Beranda", about: "Tentang Kami", services: "Layanan", products: "Produk", gallery: "Galeri Project", articles: "Artikel", coverage: "Cakupan", faq: "FAQ", cta: "Minta Penawaran" },
+  en: { home: "Home", about: "About", services: "Services", products: "Products", gallery: "Project Gallery", articles: "Articles", coverage: "Coverage", faq: "FAQ", cta: "Request Quotation" },
+  "zh-Hans": { home: "首页", about: "关于我们", services: "全方位服务", products: "系列产品", gallery: "项目展厅", articles: "行业文章", coverage: "服务范围", faq: "常见问题", cta: "索取价格" }
 }
 
 const availableLocales = [
@@ -20,44 +20,60 @@ const availableLocales = [
 
 interface NavbarProps {
   locale?: string;
+  initialCategories?: { name: string; slug: string }[];
+  showArticles?: boolean;
 }
 
-export function Navbar({ locale = "id" }: NavbarProps) {
+export function Navbar({
+  locale = "id",
+  initialCategories = [],
+  showArticles = false,
+}: NavbarProps) {
   const [scrolled, setScrolled] = useState(false)
   const [open, setOpen] = useState(false)
   const [langOpen, setLangOpen] = useState(false)
   const [productsMobileOpen, setProductsMobileOpen] = useState(false)
-  const [categories, setCategories] = useState<{ name: string; slug: string }[]>([])
+  const [categories, setCategories] = useState<{ name: string; slug: string }[]>(initialCategories)
   const API_URL = process.env.NEXT_PUBLIC_API_URL;
   const pathname = usePathname()
   const router = useRouter()
 
-  // Fetch data kategori dengan header bahasa yang aktif
   useEffect(() => {
-    const fetchCategories = async () => {
-      try {
-        const res = await fetch(`${API_URL}/api/categories`, {
-          headers: {
-            'X-Locale': locale 
-          }
-        });
-        
-        if (res.ok) {
-          const data = await res.json();
-          setCategories(data);
-        }
-      } catch (err) {
-        console.error("Gagal memuat kategori:", err);
-      }
-    };
+    if (initialCategories.length > 0) {
+      setCategories(initialCategories)
+    }
+  }, [initialCategories])
 
-    fetchCategories();
+  // Fetch data kategori di client hanya jika initialCategories dari server kosong
+  useEffect(() => {
+    if (initialCategories.length === 0 && API_URL) {
+      const fetchCategories = async () => {
+        try {
+          const res = await fetch(`${API_URL}/api/categories`, {
+            headers: {
+              'X-Locale': locale
+            }
+          });
+          
+          if (res.ok) {
+            const data = await res.json();
+            if (Array.isArray(data)) {
+              setCategories(data);
+            }
+          }
+        } catch (err) {
+          console.error("Gagal memuat kategori:", err);
+        }
+      };
+
+      fetchCategories();
+    }
 
     const onScroll = () => setScrolled(window.scrollY > 40)
     onScroll()
     window.addEventListener("scroll", onScroll)
     return () => window.removeEventListener("scroll", onScroll)
-  }, [locale, API_URL]);
+  }, [locale, API_URL, initialCategories.length]);
 
   const t = menuTranslations[locale] || menuTranslations.id
   const isAtHomepage = pathname === `/${locale}` || pathname === `/${locale}/`
@@ -65,21 +81,38 @@ export function Navbar({ locale = "id" }: NavbarProps) {
   const links = [
     { label: t.home, href: `/${locale}`, isPage: true, isDropdown: false },
     { label: t.about, href: `/${locale}/about`, isPage: true, isDropdown: false },
-    { label: t.services, href: isAtHomepage ? "#services" : `/${locale}#services`, isPage: false, isDropdown: false },
     { label: t.products, href: `/${locale}/products`, isPage: true, isDropdown: true },
-    { label: t.coverage, href: isAtHomepage ? "#coverage" : `/${locale}#coverage`, isPage: false, isDropdown: false },
-    { label: t.faq, href: isAtHomepage ? "#faq" : `/${locale}#faq`, isPage: false, isDropdown: false },
+    { label: t.gallery, href: `/${locale}/gallery`, isPage: true, isDropdown: false },
+    ...(showArticles
+      ? [{ label: t.articles, href: `/${locale}/articles`, isPage: true, isDropdown: false }]
+      : []),
+    { label: t.services, href: isAtHomepage ? "#services" : `/${locale}#services`, isPage: false, isDropdown: false },
   ]
+
+  const isArticleDetailPage = /^\/(id|en|zh-Hans)\/articles\/[^/]+/.test(pathname)
+
+  const resolveLanguageTarget = (newLocale: string): string => {
+    // Pada halaman detail artikel, cek link hreflang di <head> agar tidak mengarahkan ke 404
+    // ketika terjemahan artikel untuk bahasa tujuan belum tersedia.
+    if (isArticleDetailPage && typeof document !== "undefined") {
+      const altLink = document.head.querySelector(
+        `link[rel="alternate"][hreflang="${newLocale}"]`
+      )
+      if (!altLink) {
+        return `/${newLocale}/articles`
+      }
+    }
+
+    const segments = pathname.split("/")
+    segments[1] = newLocale
+    return segments.join("/") || `/${newLocale}`
+  }
 
   const handleLanguageChange = (e: React.MouseEvent<HTMLAnchorElement>, newLocale: string) => {
     e.preventDefault()
     setLangOpen(false)
     setOpen(false)
-    
-    // Logic untuk mengganti locale di URL
-    const segments = pathname.split("/")
-    segments[1] = newLocale
-    router.push(segments.join("/"))
+    router.push(resolveLanguageTarget(newLocale))
   }
 
   // Helper styles
@@ -107,7 +140,7 @@ export function Navbar({ locale = "id" }: NavbarProps) {
         </Link>
 
         {/* Desktop Menu */}
-        <div className="hidden items-center gap-8 md:flex">
+        <div className="hidden items-center gap-6 lg:gap-7 md:flex">
           {links.map((l) => {
             const isActive = pathname.startsWith(l.href) && l.href !== `/${locale}`
 
@@ -124,7 +157,7 @@ export function Navbar({ locale = "id" }: NavbarProps) {
                       {categories.map((cat) => (
                         <Link
                           key={cat.slug}
-                          href={`/${locale}/products/${cat.slug}`}
+                          href={`/${locale}/products/${encodeURIComponent(cat.slug)}`}
                           className="block rounded-lg px-4 py-2.5 text-xs font-medium text-slate-300 transition-colors hover:bg-amber-400 hover:text-[#0c1a30]"
                         >
                           {cat.name}
@@ -137,7 +170,7 @@ export function Navbar({ locale = "id" }: NavbarProps) {
             }
 
             return (
-              <Link key={l.href} href={l.href} className={`text-sm font-medium transition-colors ${pathname === l.href ? "text-amber-400 font-semibold" : textStyles}`}>
+              <Link key={l.href} href={l.href} className={`text-sm font-medium whitespace-nowrap transition-colors ${pathname === l.href || isActive ? "text-amber-400 font-semibold" : textStyles}`}>
                 {l.label}
               </Link>
             )
@@ -187,7 +220,7 @@ export function Navbar({ locale = "id" }: NavbarProps) {
                   {productsMobileOpen && (
                     <div className="flex flex-col gap-2 pl-4 pt-2 border-l border-white/20">
                       {categories.map((cat) => (
-                        <Link key={cat.slug} href={`/${locale}/products/${cat.slug}`} onClick={() => setOpen(false)} className="text-slate-400 hover:text-amber-400 py-1 text-sm">
+                        <Link key={cat.slug} href={`/${locale}/products/${encodeURIComponent(cat.slug)}`} onClick={() => setOpen(false)} className="text-slate-400 hover:text-amber-400 py-1 text-sm">
                           {cat.name}
                         </Link>
                       ))}

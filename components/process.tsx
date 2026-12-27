@@ -53,21 +53,20 @@ const CONTENT_DICTIONARY: Record<string, { badge: string; title: string; subtitl
 }
 
 interface ProcessProps {
-  locale?: string; 
+  locale?: string;
+  cmsData?: any;
 }
 
-export function Process({ locale = "id" }: ProcessProps) {
-  const [isMounted, setIsMounted] = useState(false)
-
-  useEffect(() => {
-    setIsMounted(true)
-  }, [])
-
-  const currentContent = CONTENT_DICTIONARY[locale] || CONTENT_DICTIONARY["id"];
-
-  if (!isMounted) {
-    return <section className="bg-secondary py-24" />
-  }
+export function Process({ locale = "id", cmsData }: ProcessProps) {
+  const fallbackContent = CONTENT_DICTIONARY[locale] || CONTENT_DICTIONARY["id"];
+  const currentContent = {
+    ...fallbackContent,
+    ...(cmsData || {}),
+    steps:
+      Array.isArray(cmsData?.steps) && cmsData.steps.length > 0
+        ? cmsData.steps
+        : fallbackContent.steps,
+  };
 
   return (
     <section className="bg-secondary py-24">

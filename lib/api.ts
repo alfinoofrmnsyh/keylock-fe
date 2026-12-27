@@ -1,11 +1,42 @@
 export function getApiBaseUrl(): string {
-  const raw = process.env.NEXT_PUBLIC_API_URL?.trim() || "";
+  const serverRaw =
+    typeof window === "undefined" ? process.env.API_URL?.trim() || "" : "";
+  const raw = serverRaw || process.env.NEXT_PUBLIC_API_URL?.trim() || "";
   return raw.replace(/\/+$/, "");
+}
+
+/**
+ * Safely decodes a Next.js App Router dynamic route param once.
+ * Returns null for malformed percent-encoding (e.g. "%E0%A4") or path separators
+ * so callers can return 404 (notFound()) instead of throwing URIError (500).
+ */
+export function decodeRouteParam(raw: string): string | null {
+  try {
+    const decoded = decodeURIComponent(raw).trim();
+    if (!decoded || decoded.includes("/") || decoded.includes("\\") || decoded.includes("\0")) {
+      return null;
+    }
+    return decoded;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Decodes a dynamic route param once and re-encodes it once for backend API path segments.
+ * Prevents double-encoding (e.g. %2C -> %252C) and returns null on malformed input.
+ */
+export function encodeRouteParamForApi(raw: string): string | null {
+  const decoded = decodeRouteParam(raw);
+  if (decoded === null) {
+    return null;
+  }
+  return encodeURIComponent(decoded);
 }
 
 export async function fetchApiJson<T = unknown>(
   path: string,
-  options?: { timeoutMs?: number; headers?: Record<string, string> }
+  options?: { timeoutMs?: number; headers?: Record<string, string>; revalidate?: number }
 ): Promise<{ ok: boolean; status: number; data: T | null; error?: string }> {
   const baseUrl = getApiBaseUrl();
   if (!baseUrl) {
@@ -20,10 +51,14 @@ export async function fetchApiJson<T = unknown>(
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
   const url = `${baseUrl}${normalizedPath}`;
   const timeoutMs = options?.timeoutMs ?? 4000;
+  const fetchCacheOptions: RequestInit & { next?: { revalidate?: number } } =
+    typeof options?.revalidate === "number"
+      ? { next: { revalidate: options.revalidate } }
+      : { cache: "no-store" };
 
   try {
     const res = await fetch(url, {
-      cache: "no-store",
+      ...fetchCacheOptions,
       signal: AbortSignal.timeout(timeoutMs),
       headers: {
         Accept: "application/json",

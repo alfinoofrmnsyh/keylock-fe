@@ -44,21 +44,24 @@ interface Category {
 
 interface ProductSectionProps {
   locale?: string
+  cmsData?: any
+  initialCategories?: Category[]
 }
 
 export function ProductSection({
   locale = "id",
+  cmsData,
+  initialCategories = [],
 }: ProductSectionProps) {
-  const [isMounted, setIsMounted] = useState(false)
-  const [categories, setCategories] = useState<Category[]>([])
+  const [categories, setCategories] = useState<Category[]>(initialCategories)
   const [activeIndex, setActiveIndex] = useState(0)
   const sliderRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    setIsMounted(true)
-  }, [])
-
-  useEffect(() => {
+    if (initialCategories.length > 0) {
+      setCategories(initialCategories)
+      return
+    }
     const fetchCategories = async () => {
       try {
         const res = await fetch(
@@ -83,7 +86,7 @@ export function ProductSection({
     }
 
     fetchCategories()
-  }, [locale])
+  }, [locale, initialCategories])
 
   // Fungsi untuk mendeteksi indeks aktif saat slider digeser
   const handleScroll = () => {
@@ -121,16 +124,12 @@ export function ProductSection({
     }
   }
 
-  const currentContent =
+  const fallbackContent =
     CONTENT_DICTIONARY[locale] || CONTENT_DICTIONARY.id
-
-  if (!isMounted) {
-    return (
-      <section
-        id="products"
-        className="bg-slate-50 py-24"
-      />
-    )
+  const currentContent = {
+    badge: cmsData?.badge || fallbackContent.badge,
+    title: cmsData?.title || fallbackContent.title,
+    description: cmsData?.description || fallbackContent.description,
   }
 
   return (
@@ -174,7 +173,7 @@ export function ProductSection({
           className="mt-14 flex gap-4 sm:gap-6 overflow-x-auto snap-x snap-mandatory scroll-smooth pb-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden"
         >
           {categories.map((cat, i) => {
-            const targetHref = `/${locale}/products/${cat.slug}`
+            const targetHref = `/${locale}/products/${encodeURIComponent(cat.slug)}`
 
             let imageUrl = "/images/category_placeholder.png"
             if (cat.image_url) {

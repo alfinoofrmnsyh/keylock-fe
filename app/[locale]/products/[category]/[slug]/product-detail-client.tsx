@@ -7,7 +7,13 @@ import { ArrowLeft } from "lucide-react";
 import { ProductWhatsAppButton } from "@/components/product-whatsapp-button";
 import { useContact } from "@/hooks/useContact";
 import { buildWhatsAppUrl, DEFAULT_CONTACTS } from "@/lib/contact";
-import { fetchApiJson, getLocalizedField, resolveImageUrl } from "@/lib/api";
+import {
+  decodeRouteParam,
+  encodeRouteParamForApi,
+  fetchApiJson,
+  getLocalizedField,
+  resolveImageUrl,
+} from "@/lib/api";
 import { sanitizeHtml } from "@/lib/sanitize";
 
 export interface ProductDetailData {
@@ -63,8 +69,15 @@ export function ProductDetailClient({
       setNotFoundState(false);
       setFetchError(false);
 
+      const encodedSlug = encodeRouteParamForApi(slug);
+      if (!encodedSlug) {
+        setNotFoundState(true);
+        setLoading(false);
+        return;
+      }
+
       const res = await fetchApiJson<ProductDetailApiResponse>(
-        `/api/products/${encodeURIComponent(slug)}?locale=${encodeURIComponent(locale)}`,
+        `/api/products/${encodedSlug}?locale=${encodeURIComponent(locale)}`,
         { timeoutMs: 10000 }
       );
 
@@ -95,12 +108,13 @@ export function ProductDetailClient({
     };
   }, [slug, locale, initialProduct, reloadNonce]);
 
-  const backHref = `/${locale}/products/${category}`;
+  const safeCategory = decodeRouteParam(category) ?? category;
+  const backHref = `/${locale}/products/${encodeURIComponent(safeCategory)}`;
   const backLabel = locale === "en" ? "Back" : locale === "zh-Hans" ? "返回" : "Kembali";
 
   if (loading) {
     return (
-      <main className="min-h-screen bg-slate-50 pt-32 pb-24">
+      <div className="min-h-screen bg-slate-50 pt-32 pb-24">
         <div className="mx-auto max-w-7xl px-6">
           <div className="h-5 w-24 bg-slate-200 rounded mb-8 animate-pulse" />
           <div className="grid gap-12 lg:grid-cols-2 bg-white rounded-3xl p-10 border shadow-sm animate-pulse">
@@ -114,13 +128,13 @@ export function ProductDetailClient({
             </div>
           </div>
         </div>
-      </main>
+      </div>
     );
   }
 
   if (notFoundState) {
     return (
-      <main className="min-h-screen bg-slate-50 pt-32 pb-24">
+      <div className="min-h-screen bg-slate-50 pt-32 pb-24">
         <div className="mx-auto max-w-3xl px-6 text-center bg-white rounded-3xl p-10 border shadow-sm">
           <h1 className="text-2xl font-extrabold text-slate-900 mb-3">
             {locale === "en"
@@ -144,13 +158,13 @@ export function ProductDetailClient({
             {backLabel}
           </Link>
         </div>
-      </main>
+      </div>
     );
   }
 
   if (fetchError || !product) {
     return (
-      <main className="min-h-screen bg-slate-50 pt-32 pb-24">
+      <div className="min-h-screen bg-slate-50 pt-32 pb-24">
         <div className="mx-auto max-w-3xl px-6 text-center bg-white rounded-3xl p-10 border shadow-sm">
           <p className="text-slate-600 mb-6">
             {locale === "en"
@@ -176,7 +190,7 @@ export function ProductDetailClient({
             </button>
           </div>
         </div>
-      </main>
+      </div>
     );
   }
 
@@ -198,7 +212,7 @@ export function ProductDetailClient({
   const imageUrl = resolveImageUrl(product.image_url, "/placeholder.png");
 
   return (
-    <main className="min-h-screen bg-slate-50 pt-32 pb-24">
+    <div className="min-h-screen bg-slate-50 pt-32 pb-24">
       <div className="mx-auto max-w-7xl px-6">
         <Link href={backHref} className="inline-flex items-center gap-2 text-slate-500 hover:text-amber-600 mb-8">
           <ArrowLeft className="size-4" />
@@ -226,7 +240,7 @@ export function ProductDetailClient({
           </div>
         </div>
       </div>
-    </main>
+    </div>
   );
 }
 

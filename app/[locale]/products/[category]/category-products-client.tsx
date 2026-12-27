@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSearchParams } from "next/navigation";
-import { fetchApiJson, getLocalizedField, resolveImageUrl } from "@/lib/api";
+import { decodeRouteParam, fetchApiJson, getLocalizedField, resolveImageUrl } from "@/lib/api";
 
 export interface CategoryProduct {
   id?: number | string;
@@ -66,8 +66,9 @@ export function CategoryProductsClient({
       setLoading(true);
       setFetchError(false);
 
+      const decodedCategory = decodeRouteParam(category) ?? category;
       const query = new URLSearchParams({
-        category,
+        category: decodedCategory,
         locale,
         search: activeSearch,
         page: activePage,
@@ -171,10 +172,12 @@ export function CategoryProductsClient({
                     : "Peralatan industri berkualitas tinggi.");
             const imageUrl = resolveImageUrl(p.image_url, "/images/product_placeholder.png");
 
+            const safeCategory = decodeRouteParam(category) ?? category;
+
             return (
               <Link
                 key={p.id ?? p.slug ?? index}
-                href={`/${locale}/products/${category}/${p.slug}`}
+                href={`/${locale}/products/${encodeURIComponent(safeCategory)}/${encodeURIComponent(p.slug)}`}
                 className="group flex flex-col bg-white rounded-2xl sm:rounded-3xl border border-slate-200 overflow-hidden hover:shadow-xl transition-all"
               >
                 <div className="relative aspect-[4/3] w-full overflow-hidden bg-slate-100">
