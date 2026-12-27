@@ -5,6 +5,7 @@ import Script from 'next/script' // <-- 1. Import komponen Script bawaan Next.js
 import '../globals.css'
 import { Navbar } from '@/components/navbar'
 import { Footer } from '@/components/footer'
+import { PageViewTracker } from '@/components/page-view-tracker'
 
 // 1. Inisialisasi Google Fonts secara optimal
 const inter = Inter({ variable: '--font-inter', subsets: ['latin'] })
@@ -103,6 +104,9 @@ export default async function RootLayout({
             style={{ display: "none", visibility: "hidden" }}
           />
         </noscript>
+
+        {/* VISITOR ANALYTICS TRACKER */}
+        <PageViewTracker locale={locale || 'id'} />
 
         {/* HEADER / NAVBAR GLOBAL */}
         <Navbar locale={locale || 'id'} />

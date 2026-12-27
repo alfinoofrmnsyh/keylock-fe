@@ -1,6 +1,7 @@
 "use client"
 
 import { MessageSquare } from "lucide-react"
+import { trackButtonClick } from "@/lib/analytics"
 
 interface ProductWhatsAppButtonProps {
   whatsappUrl: string;
@@ -27,7 +28,16 @@ export function ProductWhatsAppButton({ whatsappUrl, locale, gadsLabel }: Produc
       href={whatsappUrl}
       target="_blank"
       rel="noopener noreferrer"
-      onClick={trackGadsConversion}
+      onClick={() => {
+        trackGadsConversion();
+        trackButtonClick({
+          eventName: "product_wa_click",
+          buttonLabel: locale === "en" ? "Request Quote" : locale === "zh-Hans" ? "获取报价" : "Minta Penawaran",
+          targetType: "product",
+          targetTitle: typeof window !== "undefined" ? decodeURIComponent(window.location.pathname.split("/").pop() || "") : "Product",
+          locale,
+        });
+      }}
       className="flex w-full items-center justify-center gap-3 rounded-xl bg-[#0c1a30] p-4 text-white hover:bg-amber-500 font-bold transition-colors"
     >
       <MessageSquare className="size-5" />

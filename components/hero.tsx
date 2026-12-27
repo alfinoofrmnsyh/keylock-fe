@@ -5,9 +5,11 @@ import { ArrowRight, Phone, MessageSquare } from "lucide-react"
 import Image from "next/image"
 import { sanitizeHtml } from "@/lib/sanitize"
 import { useContact } from "@/hooks/useContact"
+import { trackButtonClick } from "@/lib/analytics"
 
 interface HeroProps {
   locale?: string;
+  cmsData?: any;
 }
 
 const heroData: Record<string, any> = {
@@ -58,7 +60,7 @@ const heroData: Record<string, any> = {
   }
 }
 
-export function Hero({ locale = "id" }: HeroProps) {
+export function Hero({ locale = "id", cmsData }: HeroProps) {
   const [scrollY, setScrollY] = useState(0)
   const [mounted, setMounted] = useState(false)
   const [showWechatQR, setShowWechatQR] = useState(false)
@@ -93,7 +95,12 @@ export function Hero({ locale = "id" }: HeroProps) {
     }
   }
 
-  const data = heroData[locale] || heroData["id"]
+  const fallbackData = heroData[locale] || heroData["id"]
+  const data = {
+    ...fallbackData,
+    ...(cmsData || {}),
+    steps: Array.isArray(cmsData?.steps) && cmsData.steps.length > 0 ? cmsData.steps : fallbackData.steps,
+  }
   const isMandarin = locale?.startsWith("zh") ?? false
   const finalSteps = data.steps || []
 
@@ -165,7 +172,16 @@ export function Hero({ locale = "id" }: HeroProps) {
               href={cta1WhatsappLink}
               target="_blank"
               rel="noopener noreferrer"
-              onClick={() => trackGadsConversion(data.gads_label_cta1)} 
+              onClick={() => {
+                trackGadsConversion(data.gads_label_cta1);
+                trackButtonClick({
+                  eventName: "hero_quote_click",
+                  buttonLabel: data.cta_text,
+                  targetType: "hero",
+                  targetTitle: "Hero - Minta Penawaran",
+                  locale,
+                });
+              }} 
               className="inline-flex h-12 items-center justify-center gap-1 rounded-lg bg-amber-400 px-6 text-sm font-semibold text-[#0c1a30] transition-all hover:bg-amber-300 shadow-lg shadow-amber-500/10 w-full sm:w-auto"
             >
               {data.cta_text} <ArrowRight className="ml-1 size-4" />
@@ -178,6 +194,13 @@ export function Hero({ locale = "id" }: HeroProps) {
                 onClick={() => {
                   setShowWechatQR(true);
                   trackGadsConversion(data.gads_label_cta2);
+                  trackButtonClick({
+                    eventName: "hero_wechat_click",
+                    buttonLabel: data.cta_text2,
+                    targetType: "hero",
+                    targetTitle: "Hero - WeChat QR",
+                    locale,
+                  });
                 }}
                 className="inline-flex h-12 items-center justify-center rounded-lg border border-white/25 bg-white/5 px-6 text-sm font-semibold text-white transition-colors hover:bg-white/10 backdrop-blur-sm w-full sm:w-auto"
               >
@@ -189,7 +212,16 @@ export function Hero({ locale = "id" }: HeroProps) {
                 href={cta2WhatsappLink}
                 target="_blank"
                 rel="noopener noreferrer"
-                onClick={() => trackGadsConversion(data.gads_label_cta2)}
+                onClick={() => {
+                  trackGadsConversion(data.gads_label_cta2);
+                  trackButtonClick({
+                    eventName: "hero_wa_click",
+                    buttonLabel: data.cta_text2,
+                    targetType: "hero",
+                    targetTitle: "Hero - Konsultasi WA",
+                    locale,
+                  });
+                }}
                 className="inline-flex h-12 items-center justify-center rounded-lg border border-white/25 bg-white/5 px-6 text-sm font-semibold text-white transition-colors hover:bg-white/10 backdrop-blur-sm w-full sm:w-auto"
               >
                 <Phone className="mr-2 size-4 text-amber-400" />

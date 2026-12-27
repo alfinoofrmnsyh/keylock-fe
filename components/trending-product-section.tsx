@@ -46,10 +46,12 @@ interface ProductItem {
 
 interface TrendingProductSectionProps {
   locale?: string
+  cmsData?: any
 }
 
 export function TrendingProductSection({
   locale = "id",
+  cmsData,
 }: TrendingProductSectionProps) {
   const [isMounted, setIsMounted] = useState(false)
   const [products, setProducts] = useState<ProductItem[]>([])
@@ -131,8 +133,13 @@ export function TrendingProductSection({
     }
   }
 
-  const currentContent =
+  const fallbackContent =
     CONTENT_DICTIONARY[locale] || CONTENT_DICTIONARY.id
+  const currentContent = {
+    badge: cmsData?.trending_badge || fallbackContent.badge,
+    title: cmsData?.trending_title || fallbackContent.title,
+    description: cmsData?.trending_description || fallbackContent.description,
+  }
 
   if (!isMounted || products.length === 0) {
     return null

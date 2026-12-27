@@ -13,6 +13,7 @@ interface Partner {
 
 interface LogoCarouselProps {
   locale?: string;
+  cmsData?: any;
 }
 
 // 2. Dictionary untuk Multibahasa
@@ -22,7 +23,7 @@ const LABELS: Record<string, string> = {
   "zh-Hans": "我们的客户",
 };
 
-export function LogoCarousel({ locale = "id" }: LogoCarouselProps) {
+export function LogoCarousel({ locale = "id", cmsData }: LogoCarouselProps) {
   const [logos, setLogos] = useState<Partner[]>([]);
   const [isLoading, setIsLoading] = useState(true);
 
@@ -46,8 +47,8 @@ export function LogoCarousel({ locale = "id" }: LogoCarouselProps) {
   // Jangan tampilkan apa pun jika data belum ada atau kosong
   if (isLoading || logos.length === 0) return null;
 
-  // Tentukan judul berdasarkan locale
-  const title = LABELS[locale] || LABELS.id;
+  // Tentukan judul berdasarkan locale & CMS
+  const title = cmsData?.partners_label || LABELS[locale] || LABELS.id;
 
   return (
     <div className="w-full overflow-hidden bg-slate-50 py-12">

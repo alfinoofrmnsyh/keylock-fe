@@ -1,6 +1,8 @@
 "use client"
 
 import { useEffect, useState } from "react"
+import Link from "next/link"
+import { ArrowRight } from "lucide-react"
 import { SectionHeading } from "./reveal"
 import MagicBento from "./MagicBento"
 
@@ -31,9 +33,10 @@ const CONTENT_DICTIONARY: Record<
 
 interface GallerySectionProps {
   locale?: string
+  cmsData?: any
 }
 
-export function GallerySection({ locale = "id" }: GallerySectionProps) {
+export function GallerySection({ locale = "id", cmsData }: GallerySectionProps) {
   const [isMounted, setIsMounted] = useState(false)
   const [cards, setCards] = useState<Array<{ color: string; image?: string; label: string; title: string; description: string }>>([])
 
@@ -45,7 +48,7 @@ export function GallerySection({ locale = "id" }: GallerySectionProps) {
     const fetchGalleries = async () => {
       try {
         const res = await fetch(
-          `${process.env.NEXT_PUBLIC_API_URL}/api/galleries`,
+          `${process.env.NEXT_PUBLIC_API_URL}/api/galleries?home=1`,
           {
             headers: {
               "X-Locale": locale,
@@ -107,13 +110,29 @@ export function GallerySection({ locale = "id" }: GallerySectionProps) {
     fetchGalleries()
   }, [locale])
 
-  const currentContent = CONTENT_DICTIONARY[locale] || CONTENT_DICTIONARY.id
+  const fallbackContent = CONTENT_DICTIONARY[locale] || CONTENT_DICTIONARY.id
+  const currentContent = {
+    badge: cmsData?.gallery_badge || fallbackContent.badge,
+    title: cmsData?.gallery_title || fallbackContent.title,
+    description: cmsData?.gallery_description || fallbackContent.description,
+  }
 
   if (!isMounted) {
     return (
       <section className="relative bg-white py-24 overflow-hidden" id="gallery" />
     )
   }
+
+  if (cards.length === 0) {
+    return null
+  }
+
+  const viewAllLabel =
+    locale === "en"
+      ? "View All Project Gallery"
+      : locale === "zh-Hans"
+      ? "查看全部项目展厅"
+      : "Lihat Semua Galeri Project"
 
   return (
     <section className="relative bg-white py-24 overflow-hidden" id="gallery">
@@ -140,6 +159,16 @@ export function GallerySection({ locale = "id" }: GallerySectionProps) {
             glowColor="251, 191, 36" 
             cardData={cards}
           />
+        </div>
+
+        <div className="mt-10 flex justify-center">
+          <Link
+            href={`/${locale}/gallery`}
+            className="inline-flex items-center gap-2 rounded-xl bg-[#0c1a30] px-6 py-3 text-sm font-semibold text-amber-400 shadow-md transition-all hover:bg-[#152d52] hover:-translate-y-0.5"
+          >
+            <span>{viewAllLabel}</span>
+            <ArrowRight className="size-4" />
+          </Link>
         </div>
       </div>
     </section>
