@@ -47,22 +47,30 @@ interface ProductItem {
 interface TrendingProductSectionProps {
   locale?: string
   cmsData?: any
+  initialProducts?: ProductItem[]
+}
+
+function selectTrendingProducts(rawData: ProductItem[]): ProductItem[] {
+  const trendingOnly = rawData.filter((item) => Number(item.trending) === 1)
+  return trendingOnly.length > 0 ? trendingOnly : rawData.slice(0, 8)
 }
 
 export function TrendingProductSection({
   locale = "id",
   cmsData,
+  initialProducts = [],
 }: TrendingProductSectionProps) {
-  const [isMounted, setIsMounted] = useState(false)
-  const [products, setProducts] = useState<ProductItem[]>([])
+  const [products, setProducts] = useState<ProductItem[]>(() =>
+    selectTrendingProducts(initialProducts)
+  )
   const [activeIndex, setActiveIndex] = useState(0)
   const sliderRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
-    setIsMounted(true)
-  }, [])
-
-  useEffect(() => {
+    if (initialProducts.length > 0) {
+      setProducts(selectTrendingProducts(initialProducts))
+      return
+    }
     const fetchTrendingProducts = async () => {
       try {
         const res = await fetch(
@@ -80,19 +88,14 @@ export function TrendingProductSection({
         }
         const json = await res.json()
         const rawData: ProductItem[] = Array.isArray(json) ? json : json.data || []
-        const trendingOnly = rawData.filter(
-         (item) => Number(item.trending) === 1
-        )
-        const displayProducts = trendingOnly.length > 0 ? trendingOnly : rawData.slice(0, 8)
-
-        setProducts(displayProducts)
+        setProducts(selectTrendingProducts(rawData))
       } catch (error) {
         console.error("Gagal memuat produk trending:", error)
       }
     }
 
     fetchTrendingProducts()
-  }, [locale])
+  }, [locale, initialProducts])
 
   const getLocalizedText = (field?: string | Record<string, string>) => {
     if (!field) return ""
@@ -141,7 +144,7 @@ export function TrendingProductSection({
     description: cmsData?.trending_description || fallbackContent.description,
   }
 
-  if (!isMounted || products.length === 0) {
+  if (products.length === 0) {
     return null
   }
 
@@ -188,8 +191,8 @@ export function TrendingProductSection({
         >
           {products.map((product, i) => {
             const targetHref = product.category_slug
-              ? `/${locale}/products/${product.category_slug}/${product.slug}`
-              : `/${locale}/products/all/${product.slug}`
+              ? `/${locale}/products/${encodeURIComponent(product.category_slug)}/${encodeURIComponent(product.slug)}`
+              : `/${locale}/products/all/${encodeURIComponent(product.slug)}`
             const productName = getLocalizedText(product.title)
             const productDesc = getLocalizedText(product.desc)
 

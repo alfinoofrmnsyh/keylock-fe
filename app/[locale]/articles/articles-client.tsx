@@ -102,7 +102,7 @@ export function ArticlesClient({
   }, [initialArticles, search, selectedCategory, locale])
 
   return (
-    <main className="min-h-screen bg-slate-50 pt-28 pb-24">
+    <div className="min-h-screen bg-slate-50 pt-28 pb-24">
       <div className="mx-auto max-w-7xl px-6">
         {/* Header */}
         <div className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
@@ -242,6 +242,6 @@ export function ArticlesClient({
           </div>
         )}
       </div>
-    </main>
+    </div>
   )
 }

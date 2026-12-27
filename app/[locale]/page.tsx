@@ -1,6 +1,5 @@
 import { cache } from "react"
 import type { Metadata } from "next"
-import { Navbar } from "@/components/navbar"
 import { Hero } from "@/components/hero"
 import { PromoBanner } from "@/components/promo-banner"
 import { About } from "@/components/about"
@@ -28,7 +27,7 @@ import type { HomepageCmsData } from "@/hooks/useHomepage"
 export const dynamic = "force-dynamic"
 
 type PageProps = {
-  params: Promise<{ locale: string }> | { locale: string }
+  params: Promise<{ locale: string }>
 }
 
 interface HomepageApiResponse {
@@ -66,7 +65,7 @@ const getHomepageCmsData = cache(async (locale: string): Promise<HomepageCmsData
 })
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
-  const resolvedParams = params instanceof Promise ? await params : params
+  const resolvedParams = await params
   const locale = normalizeLocale(resolvedParams?.locale)
   const cms = await getHomepageCmsData(locale)
   const fallback = HOME_METADATA_FALLBACK[locale]
@@ -92,27 +91,90 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 }
 
 export default async function Page({ params }: PageProps) {
-  const resolvedParams = params instanceof Promise ? await params : params
+  const resolvedParams = await params
   const locale = normalizeLocale(resolvedParams?.locale)
-  const cms = await getHomepageCmsData(locale)
+
+  const [cms, categoriesRes, productsRes, testimonialsRes, galleriesRes, partnersRes] =
+    await Promise.all([
+      getHomepageCmsData(locale),
+      fetchApiJson<any>("/api/categories", { timeoutMs: 6000, revalidate: 300, headers: { "X-Locale": locale } }),
+      fetchApiJson<any>("/api/products", { timeoutMs: 6000, revalidate: 300, headers: { "X-Locale": locale } }),
+      fetchApiJson<any>("/api/testimonials", { timeoutMs: 6000, revalidate: 300, headers: { "X-Locale": locale } }),
+      fetchApiJson<any>("/api/galleries?home=1", { timeoutMs: 6000, revalidate: 300, headers: { "X-Locale": locale } }),
+      fetchApiJson<any>("/api/partners", { timeoutMs: 6000, revalidate: 300 }),
+    ])
+
+  const initialCategories =
+    categoriesRes.ok && categoriesRes.data
+      ? Array.isArray(categoriesRes.data)
+        ? categoriesRes.data
+        : categoriesRes.data.data || []
+      : []
+
+  const initialProducts =
+    productsRes.ok && productsRes.data
+      ? Array.isArray(productsRes.data)
+        ? productsRes.data
+        : productsRes.data.data || []
+      : []
+
+  const initialTestimonials =
+    testimonialsRes.ok && testimonialsRes.data
+      ? Array.isArray(testimonialsRes.data)
+        ? testimonialsRes.data
+        : testimonialsRes.data.data || []
+      : []
+
+  const initialGalleries =
+    galleriesRes.ok && galleriesRes.data
+      ? Array.isArray(galleriesRes.data)
+        ? galleriesRes.data
+        : galleriesRes.data.data || []
+      : []
+
+  const initialPartners =
+    partnersRes.ok && partnersRes.data
+      ? Array.isArray(partnersRes.data)
+        ? partnersRes.data
+        : partnersRes.data.data || []
+      : []
 
   return (
-    <main className="overflow-x-hidden">
-      <Navbar locale={locale} />
+    <div className="overflow-x-hidden">
       <Hero locale={locale} cmsData={cms?.hero_section} />
       <PromoBanner locale={locale} />
-      <ProductSection locale={locale} cmsData={cms?.products_section} />
-      <TrendingProductSection locale={locale} cmsData={cms?.products_section} />
+      <ProductSection
+        locale={locale}
+        cmsData={cms?.products_section}
+        initialCategories={initialCategories}
+      />
+      <TrendingProductSection
+        locale={locale}
+        cmsData={cms?.products_section}
+        initialProducts={initialProducts}
+      />
       <About locale={locale} cmsData={cms?.about_section} />
-      <LogoCarousel locale={locale} cmsData={cms?.products_section} />
+      <LogoCarousel
+        locale={locale}
+        cmsData={cms?.products_section}
+        initialPartners={initialPartners}
+      />
       <Services locale={locale} cmsData={cms?.service_section} />
       <WhyChooseUs locale={locale} cmsData={cms?.advantages_section} />
       <Process locale={locale} cmsData={cms?.workflow_section} />
-      <GallerySection locale={locale} cmsData={cms?.products_section} />
-      <Testimonials locale={locale} cmsData={cms?.testimonials_section} />
+      <GallerySection
+        locale={locale}
+        cmsData={cms?.products_section}
+        initialGalleries={initialGalleries}
+      />
+      <Testimonials
+        locale={locale}
+        cmsData={cms?.testimonials_section}
+        initialTestimonials={initialTestimonials}
+      />
       <Coverage locale={locale} cmsData={cms?.coverage_section} />
       <Faq locale={locale} cmsData={cms?.faq_section} />
       <FinalCta locale={locale} cmsData={cms?.cta_section} />
-    </main>
+    </div>
   )
 }

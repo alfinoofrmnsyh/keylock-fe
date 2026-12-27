@@ -114,7 +114,7 @@ export function ProductDetailClient({
 
   if (loading) {
     return (
-      <main className="min-h-screen bg-slate-50 pt-32 pb-24">
+      <div className="min-h-screen bg-slate-50 pt-32 pb-24">
         <div className="mx-auto max-w-7xl px-6">
           <div className="h-5 w-24 bg-slate-200 rounded mb-8 animate-pulse" />
           <div className="grid gap-12 lg:grid-cols-2 bg-white rounded-3xl p-10 border shadow-sm animate-pulse">
@@ -128,13 +128,13 @@ export function ProductDetailClient({
             </div>
           </div>
         </div>
-      </main>
+      </div>
     );
   }
 
   if (notFoundState) {
     return (
-      <main className="min-h-screen bg-slate-50 pt-32 pb-24">
+      <div className="min-h-screen bg-slate-50 pt-32 pb-24">
         <div className="mx-auto max-w-3xl px-6 text-center bg-white rounded-3xl p-10 border shadow-sm">
           <h1 className="text-2xl font-extrabold text-slate-900 mb-3">
             {locale === "en"
@@ -158,13 +158,13 @@ export function ProductDetailClient({
             {backLabel}
           </Link>
         </div>
-      </main>
+      </div>
     );
   }
 
   if (fetchError || !product) {
     return (
-      <main className="min-h-screen bg-slate-50 pt-32 pb-24">
+      <div className="min-h-screen bg-slate-50 pt-32 pb-24">
         <div className="mx-auto max-w-3xl px-6 text-center bg-white rounded-3xl p-10 border shadow-sm">
           <p className="text-slate-600 mb-6">
             {locale === "en"
@@ -190,7 +190,7 @@ export function ProductDetailClient({
             </button>
           </div>
         </div>
-      </main>
+      </div>
     );
   }
 
@@ -212,7 +212,7 @@ export function ProductDetailClient({
   const imageUrl = resolveImageUrl(product.image_url, "/placeholder.png");
 
   return (
-    <main className="min-h-screen bg-slate-50 pt-32 pb-24">
+    <div className="min-h-screen bg-slate-50 pt-32 pb-24">
       <div className="mx-auto max-w-7xl px-6">
         <Link href={backHref} className="inline-flex items-center gap-2 text-slate-500 hover:text-amber-600 mb-8">
           <ArrowLeft className="size-4" />
@@ -240,7 +240,7 @@ export function ProductDetailClient({
           </div>
         </div>
       </div>
-    </main>
+    </div>
   );
 }
 

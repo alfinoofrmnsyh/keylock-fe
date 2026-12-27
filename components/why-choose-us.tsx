@@ -62,12 +62,6 @@ interface WhyChooseUsProps {
 }
 
 export function WhyChooseUs({ locale = "id", cmsData }: WhyChooseUsProps) {
-  const [isMounted, setIsMounted] = useState(false)
-
-  useEffect(() => {
-    setIsMounted(true)
-  }, [])
-
   const fallbackContent = CONTENT_DICTIONARY[locale] || CONTENT_DICTIONARY["id"];
   const currentContent = {
     ...fallbackContent,
@@ -77,10 +71,6 @@ export function WhyChooseUs({ locale = "id", cmsData }: WhyChooseUsProps) {
         ? cmsData.advantages
         : fallbackContent.advantages,
   };
-
-  if (!isMounted) {
-    return <section id="why" className="relative overflow-hidden bg-navy py-24" />
-  }
 
   return (
     <section id="why" className="relative overflow-hidden bg-navy py-24">

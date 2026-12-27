@@ -73,16 +73,6 @@ const aboutContent: Record<string, any> = {
 }
 
 export function About({ locale = "id", cmsData }: AboutProps) {
-  const [isMounted, setIsMounted] = useState(false)
-
-  useEffect(() => {
-    setIsMounted(true)
-  }, [])
-
-  if (!isMounted) {
-    return <section id="about" className="relative bg-background py-24" />
-  }
-
   // Ambil data CMS jika tersedia, fallback ke kamus lokal
   const fallbackData = aboutContent[locale] || aboutContent["id"]
   const data = {

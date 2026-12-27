@@ -58,12 +58,6 @@ interface ProcessProps {
 }
 
 export function Process({ locale = "id", cmsData }: ProcessProps) {
-  const [isMounted, setIsMounted] = useState(false)
-
-  useEffect(() => {
-    setIsMounted(true)
-  }, [])
-
   const fallbackContent = CONTENT_DICTIONARY[locale] || CONTENT_DICTIONARY["id"];
   const currentContent = {
     ...fallbackContent,
@@ -73,10 +67,6 @@ export function Process({ locale = "id", cmsData }: ProcessProps) {
         ? cmsData.steps
         : fallbackContent.steps,
   };
-
-  if (!isMounted) {
-    return <section className="bg-secondary py-24" />
-  }
 
   return (
     <section className="bg-secondary py-24">

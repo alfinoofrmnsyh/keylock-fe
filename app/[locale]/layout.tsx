@@ -6,6 +6,7 @@ import '../globals.css'
 import { Navbar } from '@/components/navbar'
 import { Footer } from '@/components/footer'
 import { PageViewTracker } from '@/components/page-view-tracker'
+import { fetchApiJson } from '@/lib/api'
 import { getOpenGraphLocale, normalizeLocale, SITE_URL } from '@/lib/seo'
 
 // 1. Inisialisasi Google Fonts secara optimal
@@ -67,6 +68,24 @@ export async function generateStaticParams() {
   return [{ locale: 'id' }, { locale: 'en' }, { locale: 'zh-Hans' }]
 }
 
+async function getNavbarCategories(locale: string): Promise<Array<{ name: string; slug: string }>> {
+  const res = await fetchApiJson<Array<{ name?: string; slug?: string }> | { data?: Array<{ name?: string; slug?: string }> }>(
+    '/api/categories',
+    {
+      timeoutMs: 6000,
+      revalidate: 300,
+      headers: { 'X-Locale': locale },
+    }
+  )
+  if (!res.ok || !res.data) {
+    return []
+  }
+  const list = Array.isArray(res.data) ? res.data : res.data.data || []
+  return list
+    .filter((c): c is { name: string; slug: string } => Boolean(c?.slug && c?.name))
+    .map((c) => ({ slug: c.slug, name: c.name }))
+}
+
 // 5. Komponen Layout Utama (RootLayout)
 export default async function RootLayout({
   children,
@@ -75,11 +94,13 @@ export default async function RootLayout({
   children: React.ReactNode
   params: Promise<{ locale: string }>
 }>) {
-  const { locale } = await params
+  const { locale: rawLocale } = await params
+  const locale = normalizeLocale(rawLocale)
+  const initialCategories = await getNavbarCategories(locale)
 
   return (
     <html
-      lang={locale || 'id'}
+      lang={locale}
       className={`${inter.variable} ${poppins.variable} ${montserrat.variable} ${geistMono.variable} bg-background`}
     >
       <head>
@@ -105,10 +126,10 @@ export default async function RootLayout({
         </noscript>
 
         {/* VISITOR ANALYTICS TRACKER */}
-        <PageViewTracker locale={locale || 'id'} />
+        <PageViewTracker locale={locale} />
 
         {/* HEADER / NAVBAR GLOBAL */}
-        <Navbar locale={locale || 'id'} />
+        <Navbar locale={locale} initialCategories={initialCategories} />
         
         {/* MAIN CONTAINER CONTENT */}
         <main className="w-full flex-grow">
@@ -116,7 +137,7 @@ export default async function RootLayout({
         </main>
         
         {/* FOOTER GLOBAL */}
-        <Footer locale={locale || 'id'} />
+        <Footer locale={locale} />
         
         {/* VERCEL ANALYTICS */}
         {process.env.NODE_ENV === 'production' && <Analytics />}

@@ -20,44 +20,55 @@ const availableLocales = [
 
 interface NavbarProps {
   locale?: string;
+  initialCategories?: { name: string; slug: string }[];
 }
 
-export function Navbar({ locale = "id" }: NavbarProps) {
+export function Navbar({ locale = "id", initialCategories = [] }: NavbarProps) {
   const [scrolled, setScrolled] = useState(false)
   const [open, setOpen] = useState(false)
   const [langOpen, setLangOpen] = useState(false)
   const [productsMobileOpen, setProductsMobileOpen] = useState(false)
-  const [categories, setCategories] = useState<{ name: string; slug: string }[]>([])
+  const [categories, setCategories] = useState<{ name: string; slug: string }[]>(initialCategories)
   const API_URL = process.env.NEXT_PUBLIC_API_URL;
   const pathname = usePathname()
   const router = useRouter()
 
-  // Fetch data kategori dengan header bahasa yang aktif
   useEffect(() => {
-    const fetchCategories = async () => {
-      try {
-        const res = await fetch(`${API_URL}/api/categories`, {
-          headers: {
-            'X-Locale': locale 
-          }
-        });
-        
-        if (res.ok) {
-          const data = await res.json();
-          setCategories(data);
-        }
-      } catch (err) {
-        console.error("Gagal memuat kategori:", err);
-      }
-    };
+    if (initialCategories.length > 0) {
+      setCategories(initialCategories)
+    }
+  }, [initialCategories])
 
-    fetchCategories();
+  // Fetch data kategori di client hanya jika initialCategories dari server kosong
+  useEffect(() => {
+    if (initialCategories.length === 0 && API_URL) {
+      const fetchCategories = async () => {
+        try {
+          const res = await fetch(`${API_URL}/api/categories`, {
+            headers: {
+              'X-Locale': locale
+            }
+          });
+          
+          if (res.ok) {
+            const data = await res.json();
+            if (Array.isArray(data)) {
+              setCategories(data);
+            }
+          }
+        } catch (err) {
+          console.error("Gagal memuat kategori:", err);
+        }
+      };
+
+      fetchCategories();
+    }
 
     const onScroll = () => setScrolled(window.scrollY > 40)
     onScroll()
     window.addEventListener("scroll", onScroll)
     return () => window.removeEventListener("scroll", onScroll)
-  }, [locale, API_URL]);
+  }, [locale, API_URL, initialCategories.length]);
 
   const t = menuTranslations[locale] || menuTranslations.id
   const isAtHomepage = pathname === `/${locale}` || pathname === `/${locale}/`
@@ -139,7 +150,7 @@ export function Navbar({ locale = "id" }: NavbarProps) {
                       {categories.map((cat) => (
                         <Link
                           key={cat.slug}
-                          href={`/${locale}/products/${cat.slug}`}
+                          href={`/${locale}/products/${encodeURIComponent(cat.slug)}`}
                           className="block rounded-lg px-4 py-2.5 text-xs font-medium text-slate-300 transition-colors hover:bg-amber-400 hover:text-[#0c1a30]"
                         >
                           {cat.name}
@@ -202,7 +213,7 @@ export function Navbar({ locale = "id" }: NavbarProps) {
                   {productsMobileOpen && (
                     <div className="flex flex-col gap-2 pl-4 pt-2 border-l border-white/20">
                       {categories.map((cat) => (
-                        <Link key={cat.slug} href={`/${locale}/products/${cat.slug}`} onClick={() => setOpen(false)} className="text-slate-400 hover:text-amber-400 py-1 text-sm">
+                        <Link key={cat.slug} href={`/${locale}/products/${encodeURIComponent(cat.slug)}`} onClick={() => setOpen(false)} className="text-slate-400 hover:text-amber-400 py-1 text-sm">
                           {cat.name}
                         </Link>
                       ))}

@@ -138,7 +138,7 @@ export default async function CategoryPage({
   const { products, currentPage, lastPage } = await getProductsByCategory(decodedCategory, locale, search, page);
 
   return (
-    <main className="min-h-screen bg-slate-50 pt-24 pb-20">
+    <div className="min-h-screen bg-slate-50 pt-24 pb-20">
       <div className="max-w-7xl mx-auto px-4 sm:px-6">
         {/* Container Flex: Judul Kiri, SearchBar Kanan */}
         <div className="flex flex-col md:flex-row justify-between items-center mb-10 gap-6">
@@ -163,6 +163,6 @@ export default async function CategoryPage({
           />
         </Suspense>
       </div>
-    </main>
+    </div>
   );
 }

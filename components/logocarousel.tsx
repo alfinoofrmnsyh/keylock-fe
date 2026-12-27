@@ -14,6 +14,7 @@ interface Partner {
 interface LogoCarouselProps {
   locale?: string;
   cmsData?: any;
+  initialPartners?: Partner[];
 }
 
 // 2. Dictionary untuk Multibahasa
@@ -23,12 +24,21 @@ const LABELS: Record<string, string> = {
   "zh-Hans": "我们的客户",
 };
 
-export function LogoCarousel({ locale = "id", cmsData }: LogoCarouselProps) {
-  const [logos, setLogos] = useState<Partner[]>([]);
-  const [isLoading, setIsLoading] = useState(true);
+export function LogoCarousel({
+  locale = "id",
+  cmsData,
+  initialPartners = [],
+}: LogoCarouselProps) {
+  const [logos, setLogos] = useState<Partner[]>(initialPartners);
+  const [isLoading, setIsLoading] = useState(initialPartners.length === 0);
 
-  // 3. Fetching Data
+  // 3. Fetching Data di client hanya jika initialPartners dari server kosong
   useEffect(() => {
+    if (initialPartners.length > 0) {
+      setLogos(initialPartners);
+      setIsLoading(false);
+      return;
+    }
     const fetchLogos = async () => {
       try {
         const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL}/api/partners`);
@@ -42,7 +52,7 @@ export function LogoCarousel({ locale = "id", cmsData }: LogoCarouselProps) {
       }
     };
     fetchLogos();
-  }, []);
+  }, [initialPartners]);
 
   // Jangan tampilkan apa pun jika data belum ada atau kosong
   if (isLoading || logos.length === 0) return null;

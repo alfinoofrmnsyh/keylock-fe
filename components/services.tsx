@@ -61,11 +61,6 @@ const servicesContent: Record<string, any> = {
 }
 
 export function Services({ locale = "id", cmsData }: ServicesProps) {
-  const [isMounted, setIsMounted] = useState(false)
-  useEffect(() => { setIsMounted(true) }, [])
-
-  if (!isMounted) return <section id="services" className="relative bg-secondary py-24" />
-
   const fallbackData = servicesContent[locale] || servicesContent["id"]
   const data = {
     ...fallbackData,

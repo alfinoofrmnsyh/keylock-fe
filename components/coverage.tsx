@@ -50,9 +50,6 @@ export function Coverage({ locale = "id", cmsData }: CoverageProps) {
     setIsMounted(true)
   }, [])
 
-  // Proteksi Hydration
-  if (!isMounted) return <section className="bg-background py-24" />
-
   const fallbackContent = CONTENT_DICTIONARY[locale] || CONTENT_DICTIONARY["id"]
   const currentContent = {
     ...fallbackContent,
@@ -79,8 +76,9 @@ export function Coverage({ locale = "id", cmsData }: CoverageProps) {
         />
 
         <div className="mt-12 grid items-center gap-10 lg:grid-cols-[1.4fr_1fr]">
-          {/* PETA MAPS */}
+          {/* PETA MAPS — render SVG peta interaktif hanya setelah mount agar bebas hydration mismatch */}
           <div className="relative overflow-hidden rounded-3xl border border-border bg-secondary min-h-[400px] flex items-center justify-center">
+            {isMounted ? (
             <ComposableMap
               projection="geoMercator"
               projectionConfig={{ scale: 850, center: [118, -2.5] }}
@@ -127,6 +125,9 @@ export function Coverage({ locale = "id", cmsData }: CoverageProps) {
                 </Marker>
               ))}
             </ComposableMap>
+            ) : (
+              <div className="w-full h-[400px] bg-secondary" aria-hidden="true" />
+            )}
           </div>
 
           {/* GRID CARD DAFTAR KOTA */}

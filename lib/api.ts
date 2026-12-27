@@ -36,7 +36,7 @@ export function encodeRouteParamForApi(raw: string): string | null {
 
 export async function fetchApiJson<T = unknown>(
   path: string,
-  options?: { timeoutMs?: number; headers?: Record<string, string> }
+  options?: { timeoutMs?: number; headers?: Record<string, string>; revalidate?: number }
 ): Promise<{ ok: boolean; status: number; data: T | null; error?: string }> {
   const baseUrl = getApiBaseUrl();
   if (!baseUrl) {
@@ -51,10 +51,14 @@ export async function fetchApiJson<T = unknown>(
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
   const url = `${baseUrl}${normalizedPath}`;
   const timeoutMs = options?.timeoutMs ?? 4000;
+  const fetchCacheOptions: RequestInit & { next?: { revalidate?: number } } =
+    typeof options?.revalidate === "number"
+      ? { next: { revalidate: options.revalidate } }
+      : { cache: "no-store" };
 
   try {
     const res = await fetch(url, {
-      cache: "no-store",
+      ...fetchCacheOptions,
       signal: AbortSignal.timeout(timeoutMs),
       headers: {
         Accept: "application/json",

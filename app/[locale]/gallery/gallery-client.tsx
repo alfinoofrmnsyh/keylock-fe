@@ -78,7 +78,7 @@ export function GalleryClient({
   }, [initialItems, selectedCategory])
 
   return (
-    <main className="min-h-screen bg-slate-50 pt-28 pb-24">
+    <div className="min-h-screen bg-slate-50 pt-28 pb-24">
       <div className="mx-auto max-w-7xl px-6">
         {/* Header */}
         <div className="max-w-3xl">
@@ -227,6 +227,6 @@ export function GalleryClient({
           </div>
         </div>
       )}
-    </main>
+    </div>
   )
 }

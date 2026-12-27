@@ -42,19 +42,23 @@ interface TestimonialItem {
 interface TestimonialsProps {
   locale?: string
   cmsData?: any
+  initialTestimonials?: TestimonialItem[]
 }
 
-export function Testimonials({ locale = "id", cmsData }: TestimonialsProps) {
-  const [isMounted, setIsMounted] = useState(false)
-  const [testimonials, setTestimonials] = useState<TestimonialItem[]>([])
+export function Testimonials({
+  locale = "id",
+  cmsData,
+  initialTestimonials = [],
+}: TestimonialsProps) {
+  const [testimonials, setTestimonials] = useState<TestimonialItem[]>(initialTestimonials)
   const [index, setIndex] = useState(0)
 
+  // Mengambil data dari API Laravel di client hanya jika initialTestimonials dari server kosong
   useEffect(() => {
-    setIsMounted(true)
-  }, [])
-
-  // Mengambil data dari API Laravel secara dinamis seperti ProductSection
-  useEffect(() => {
+    if (initialTestimonials.length > 0) {
+      setTestimonials(initialTestimonials)
+      return
+    }
     const fetchTestimonials = async () => {
       try {
         const res = await fetch(
@@ -81,7 +85,7 @@ export function Testimonials({ locale = "id", cmsData }: TestimonialsProps) {
     }
 
     fetchTestimonials()
-  }, [locale])
+  }, [locale, initialTestimonials])
 
   // Efek otomatis bergeser (slider timer)
   useEffect(() => {
@@ -98,15 +102,6 @@ export function Testimonials({ locale = "id", cmsData }: TestimonialsProps) {
     badge: cmsData?.badge || fallbackContent.badge,
     title: cmsData?.title || fallbackContent.title,
     description: cmsData?.description || fallbackContent.description,
-  }
-
-  if (!isMounted) {
-    return (
-      <section 
-        className="relative py-20 lg:py-28 bg-fixed bg-cover bg-center overflow-hidden select-none"
-        style={{ backgroundImage: "url('/images/testimoni.png')" }}
-      />
-    )
   }
 
   return (

@@ -141,7 +141,7 @@ export default async function ArticleDetailPage({
       : "Kembali ke Daftar Artikel"
 
   return (
-    <main className="min-h-screen bg-slate-50 pt-28 pb-24">
+    <div className="min-h-screen bg-slate-50 pt-28 pb-24">
       <article className="mx-auto max-w-4xl px-6">
         <Link
           href={`/${locale}/articles`}
@@ -203,6 +203,6 @@ export default async function ArticleDetailPage({
           </div>
         </div>
       </article>
-    </main>
+    </div>
   )
 }

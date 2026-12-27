@@ -93,8 +93,8 @@ export default async function AboutPage({ params }: AboutPageProps) {
   const aboutData = await getAboutPageData(locale);
 
   return (
-    <main className="min-h-screen bg-white pt-20">
+    <div className="min-h-screen bg-white pt-20">
       <AboutClient locale={locale} initialData={aboutData} />
-    </main>
+    </div>
   );
 }
