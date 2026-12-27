@@ -1,8 +1,23 @@
+import { cache } from "react"
+import type { Metadata } from "next"
 import Link from "next/link"
 import Image from "next/image"
 import { notFound } from "next/navigation"
 import { ArrowLeft, Calendar, User } from "lucide-react"
-import { fetchApiJson, getLocalizedField, resolveImageUrl } from "@/lib/api"
+import {
+  decodeRouteParam,
+  encodeRouteParamForApi,
+  fetchApiJson,
+  getLocalizedField,
+  resolveImageUrl,
+} from "@/lib/api"
+import {
+  buildAlternates,
+  getAvailableArticleLocales,
+  getOpenGraphLocale,
+  normalizeLocale,
+  truncateDescription,
+} from "@/lib/seo"
 import { sanitizeHtml } from "@/lib/sanitize"
 import type { ArticleApiItem } from "../articles-client"
 
@@ -10,7 +25,80 @@ export const dynamic = "force-dynamic"
 
 interface ArticleDetailResponse {
   status?: string
-  data?: ArticleApiItem | null
+  data?: (ArticleApiItem & { is_published?: boolean }) | null
+}
+
+const getArticleDetail = cache(async (rawSlug: string, locale: string) => {
+  const encodedSlug = encodeRouteParamForApi(rawSlug)
+  if (!encodedSlug) {
+    return { invalid: true as const, article: null }
+  }
+
+  const res = await fetchApiJson<ArticleDetailResponse>(
+    `/api/articles/${encodedSlug}`,
+    { timeoutMs: 4000, headers: { "X-Locale": locale } }
+  )
+
+  if (!res.ok || !res.data?.data || res.data.data.is_published === false) {
+    return { invalid: false as const, article: null }
+  }
+
+  return { invalid: false as const, article: res.data.data }
+})
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string; slug: string }>
+}): Promise<Metadata> {
+  const { locale: rawLocale, slug } = await params
+  const decodedSlug = decodeRouteParam(slug)
+  if (!decodedSlug) {
+    return {}
+  }
+
+  const locale = normalizeLocale(rawLocale)
+  const { invalid, article } = await getArticleDetail(slug, locale)
+  if (invalid || !article) {
+    return {}
+  }
+
+  const availableLocales = getAvailableArticleLocales(article)
+  if (!availableLocales.includes(locale)) {
+    return {}
+  }
+
+  const articleTitle = getLocalizedField(article.title, locale) || decodedSlug
+  const rawSummary =
+    getLocalizedField(article.excerpt, locale) ||
+    getLocalizedField(article.content, locale)
+  const title = `${articleTitle} | Keylock Indonesia`
+  const description = rawSummary
+    ? truncateDescription(rawSummary, 158)
+    : `${articleTitle} — PT Key Lock Indonesia.`
+
+  // Hreflang artikel HANYA menyertakan bahasa yang benar-benar memiliki terjemahan
+  const alternates = buildAlternates(
+    locale,
+    `/articles/${encodeURIComponent(decodedSlug)}`,
+    availableLocales
+  )
+  const imageUrl = article.image_url ? resolveImageUrl(article.image_url, "") : ""
+
+  return {
+    title,
+    description,
+    alternates,
+    openGraph: {
+      title,
+      description,
+      url: alternates.canonical as string,
+      type: "article",
+      locale: getOpenGraphLocale(locale),
+      ...(article.published_at ? { publishedTime: article.published_at } : {}),
+      ...(imageUrl ? { images: [{ url: imageUrl, alt: articleTitle }] } : {}),
+    },
+  }
 }
 
 function formatDate(iso?: string | null, locale: string = "id"): string {
@@ -26,17 +114,19 @@ export default async function ArticleDetailPage({
 }: {
   params: Promise<{ locale: string; slug: string }>
 }) {
-  const { locale = "id", slug } = await params
-  const res = await fetchApiJson<ArticleDetailResponse>(
-    `/api/articles/${encodeURIComponent(slug)}`,
-    { timeoutMs: 4000, headers: { "X-Locale": locale } }
-  )
+  const { locale: rawLocale, slug } = await params
+  const locale = normalizeLocale(rawLocale)
+  const { invalid, article } = await getArticleDetail(slug, locale)
 
-  if (!res.ok || !res.data?.data) {
+  if (invalid || !article) {
     return notFound()
   }
 
-  const article = res.data.data
+  const availableLocales = getAvailableArticleLocales(article)
+  if (!availableLocales.includes(locale)) {
+    return notFound()
+  }
+
   const title = getLocalizedField(article.title, locale)
   const excerpt = getLocalizedField(article.excerpt, locale)
   const rawContent = getLocalizedField(article.content, locale)

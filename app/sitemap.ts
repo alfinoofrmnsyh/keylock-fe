@@ -1,14 +1,14 @@
 import type { MetadataRoute } from "next";
 import { getApiBaseUrl } from "@/lib/api";
+import {
+  DEFAULT_LOCALE,
+  getAvailableArticleLocales,
+  LOCALES,
+  SITE_URL,
+  type Locale,
+} from "@/lib/seo";
 
 export const revalidate = 3600;
-
-const SITE_URL = (
-  process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://keylockindonesia.com"
-).replace(/\/+$/, "");
-
-const LOCALES = ["id", "en", "zh-Hans"] as const;
-const DEFAULT_LOCALE = "id";
 
 interface CategoryItem {
   slug?: string;
@@ -18,6 +18,21 @@ interface CategoryItem {
 interface ProductItem {
   slug?: string;
   category_slug?: string;
+  updated_at?: string | null;
+}
+
+interface GalleryItem {
+  id?: number;
+  status?: boolean;
+  updated_at?: string | null;
+}
+
+interface ArticleItem {
+  slug?: string;
+  title?: Record<string, string> | string | null;
+  content?: Record<string, string> | string | null;
+  is_published?: boolean;
+  published_at?: string | null;
   updated_at?: string | null;
 }
 
@@ -40,12 +55,16 @@ function parseValidDate(value?: string | null): Date | undefined {
   return Number.isNaN(parsed.getTime()) ? undefined : parsed;
 }
 
-async function fetchSitemapJson<T>(path: string): Promise<T> {
+function getSitemapApiBaseUrl(): string {
   const baseUrl = (process.env.API_URL?.trim() || getApiBaseUrl()).replace(/\/+$/, "");
   if (!baseUrl) {
     throw new Error("[sitemap] API_URL / NEXT_PUBLIC_API_URL is not configured.");
   }
+  return baseUrl;
+}
 
+async function fetchSitemapJson<T>(path: string): Promise<T> {
+  const baseUrl = getSitemapApiBaseUrl();
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
   const url = `${baseUrl}${normalizedPath}`;
 
@@ -96,23 +115,72 @@ async function fetchAllItems<T>(path: string): Promise<T[]> {
   return items;
 }
 
+/**
+ * Resilient fetch untuk endpoint CMS opsional (/api/galleries, /api/articles).
+ * Jika endpoint belum tersedia di produksi (HTTP 404), kembalikan [] tanpa menjatuhkan seluruh sitemap.
+ */
+async function fetchOptionalItems<T>(path: string): Promise<T[]> {
+  const baseUrl = getSitemapApiBaseUrl();
+  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
+  const url = `${baseUrl}${normalizedPath}`;
+
+  try {
+    const res = await fetch(url, {
+      next: { revalidate },
+      signal: AbortSignal.timeout(5000),
+      headers: {
+        Accept: "application/json",
+        "X-Locale": DEFAULT_LOCALE,
+      },
+    });
+
+    if (res.status === 404) {
+      console.warn(`[sitemap] Optional endpoint not available (404): ${path}`);
+      return [];
+    }
+
+    if (!res.ok) {
+      console.warn(`[sitemap] Optional endpoint returned HTTP ${res.status}: ${path}`);
+      return [];
+    }
+
+    const payload = (await res.json()) as T[] | PaginatedLikeResponse<T>;
+    if (Array.isArray(payload)) {
+      return payload;
+    }
+    if (payload && Array.isArray(payload.data)) {
+      return payload.data;
+    }
+    return [];
+  } catch (err) {
+    console.warn(`[sitemap] Optional endpoint fetch skipped for ${path}:`, err);
+    return [];
+  }
+}
+
 function buildLocalizedEntries(
   suffix: string,
   options: {
     changeFrequency?: MetadataRoute.Sitemap[number]["changeFrequency"];
     priority?: number;
     lastModified?: Date;
+    locales?: readonly Locale[];
   }
 ): MetadataRoute.Sitemap {
   const cleanSuffix = suffix ? (suffix.startsWith("/") ? suffix : `/${suffix}`) : "";
+  const targetLocales =
+    options.locales && options.locales.length > 0 ? options.locales : LOCALES;
 
   const languages: Record<string, string> = {};
-  for (const loc of LOCALES) {
+  for (const loc of targetLocales) {
     languages[loc] = `${SITE_URL}/${loc}${cleanSuffix}`;
   }
-  languages["x-default"] = `${SITE_URL}/${DEFAULT_LOCALE}${cleanSuffix}`;
+  const defaultTarget = targetLocales.includes(DEFAULT_LOCALE)
+    ? DEFAULT_LOCALE
+    : targetLocales[0];
+  languages["x-default"] = `${SITE_URL}/${defaultTarget}${cleanSuffix}`;
 
-  return LOCALES.map((loc) => ({
+  return targetLocales.map((loc) => ({
     url: `${SITE_URL}/${loc}${cleanSuffix}`,
     ...(options.lastModified ? { lastModified: options.lastModified } : {}),
     ...(options.changeFrequency ? { changeFrequency: options.changeFrequency } : {}),
@@ -122,10 +190,12 @@ function buildLocalizedEntries(
 }
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
-  // Fail-closed: jika API mati/gagal, lempar error agar tidak mengembalikan sitemap terpotong berstatus 200
-  const [rawCategories, rawProducts] = await Promise.all([
+  // Core endpoints: fail-closed jika API inti mati/error agar tidak mengembalikan sitemap terpotong 200
+  const [rawCategories, rawProducts, rawGalleries, rawArticles] = await Promise.all([
     fetchAllItems<CategoryItem>("/api/categories"),
     fetchAllItems<ProductItem>("/api/products"),
+    fetchOptionalItems<GalleryItem>("/api/galleries"),
+    fetchOptionalItems<ArticleItem>("/api/articles"),
   ]);
 
   const entries: MetadataRoute.Sitemap = [
@@ -138,6 +208,77 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       priority: 0.8,
     }),
   ];
+
+  // /gallery: hanya dimasukkan jika ada minimal 1 item galeri aktif (hindari halaman kosong)
+  const activeGalleries = rawGalleries.filter((g) => g && g.status !== false);
+  if (activeGalleries.length > 0) {
+    const latestGalleryDate = activeGalleries
+      .map((g) => parseValidDate(g.updated_at))
+      .filter((d): d is Date => Boolean(d))
+      .sort((a, b) => b.getTime() - a.getTime())[0];
+
+    entries.push(
+      ...buildLocalizedEntries("/gallery", {
+        changeFrequency: "weekly",
+        priority: 0.7,
+        lastModified: latestGalleryDate,
+      })
+    );
+  }
+
+  // /articles & /articles/[slug]: hanya artikel terpublikasi & bahasa yang benar-benar ada terjemahannya
+  const publishedArticles = rawArticles.filter(
+    (a) => a && a.is_published !== false && normalizeSegment(a.slug) !== ""
+  );
+  const articleLocalesWithContent = new Set<Locale>();
+  const articleEntries: MetadataRoute.Sitemap = [];
+  const seenArticleSlugs = new Set<string>();
+
+  for (const article of publishedArticles) {
+    const slug = normalizeSegment(article.slug);
+    if (!slug || slug.includes("/") || seenArticleSlugs.has(slug)) {
+      continue;
+    }
+
+    const availableLocales = getAvailableArticleLocales(article);
+    if (availableLocales.length === 0) {
+      continue;
+    }
+
+    seenArticleSlugs.add(slug);
+    for (const loc of availableLocales) {
+      articleLocalesWithContent.add(loc);
+    }
+
+    articleEntries.push(
+      ...buildLocalizedEntries(`/articles/${encodeURIComponent(slug)}`, {
+        changeFrequency: "monthly",
+        priority: 0.7,
+        lastModified: parseValidDate(article.updated_at ?? article.published_at),
+        locales: availableLocales,
+      })
+    );
+  }
+
+  if (articleLocalesWithContent.size > 0) {
+    const orderedArticleLocales = LOCALES.filter((loc) =>
+      articleLocalesWithContent.has(loc)
+    );
+    const latestArticleDate = publishedArticles
+      .map((a) => parseValidDate(a.updated_at ?? a.published_at))
+      .filter((d): d is Date => Boolean(d))
+      .sort((a, b) => b.getTime() - a.getTime())[0];
+
+    entries.push(
+      ...buildLocalizedEntries("/articles", {
+        changeFrequency: "weekly",
+        priority: 0.8,
+        lastModified: latestArticleDate,
+        locales: orderedArticleLocales,
+      }),
+      ...articleEntries
+    );
+  }
 
   const productsByCategory = new Map<string, ProductItem[]>();
   for (const product of rawProducts) {

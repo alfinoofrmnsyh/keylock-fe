@@ -6,6 +6,7 @@ import '../globals.css'
 import { Navbar } from '@/components/navbar'
 import { Footer } from '@/components/footer'
 import { PageViewTracker } from '@/components/page-view-tracker'
+import { getOpenGraphLocale, normalizeLocale, SITE_URL } from '@/lib/seo'
 
 // 1. Inisialisasi Google Fonts secara optimal
 const inter = Inter({ variable: '--font-inter', subsets: ['latin'] })
@@ -24,41 +25,39 @@ const geistMono = Geist_Mono({
   subsets: ['latin'],
 })
 
-// 2. Kamus Konten SEO Internasionalisasi (i18n)
+// 2. Kamus Konten SEO Default (fallback jika subhalaman tidak menimpa)
 const SEO_CONTENT: Record<string, { title: string; description: string }> = {
   id: {
-    title: 'Keylock Indonesia | Jual & Sewa Forklift | Sistem Rak Gudang Racking',
-    description: 'Solusi logistik cerdas: jual & sewa forklift harian/tahunan, sistem rak gudang (racking), pallet plastik, dan alat material handling berkualitas di Indonesia.',
+    title: 'Keylock Indonesia | Sewa Forklift & Material Handling',
+    description: 'PT Key Lock Indonesia menyediakan sewa forklift, forklift elektrik, scissor lift, material handling, dan industrial tools di Karawang, Cikarang, dan Bekasi.',
   },
   en: {
-    title: 'Keylock Indonesia | Forklift Sales, Rental & Material Handling Solutions',
-    description: 'Smart logistics solutions: forklift sales, rental, warehouse racking systems, plastic pallets, and complete material handling equipment across Indonesia.',
+    title: 'Keylock Indonesia | Forklift Rental & Material Handling',
+    description: 'PT Key Lock Indonesia provides forklift rental, electric forklifts, scissor lifts, material handling equipment, and industrial tools in Karawang, Cikarang, and Bekasi.',
   },
   'zh-Hans': {
-    title: 'Keylock Indonesia | 叉车销售与租赁 | 仓库货架系统与物流设备解决方案',
-    description: '智能物流解决方案：印度尼西亚各地的叉车销售、租赁、仓库货架系统和塑料托盘。致力于为您提供一站式物流转运、高位仓储及装卸货解决方案。',
-  }
+    title: 'Keylock Indonesia | 叉车租赁与工业物料搬运设备',
+    description: 'PT Key Lock Indonesia 为加拉璜、芝加朗和勿加泗工业区提供叉车租赁、电动叉车、剪叉式升降机、物料搬运设备及工业工具。',
+  },
 }
 
-// 3. Generator Metadata Dinamis untuk Mesin Pencari (SEO)
+// 3. Generator Metadata Global (metadataBase + default fallback; canonical diatur per halaman)
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
-  const { locale } = await params
+  const { locale: rawLocale } = await params
+  const locale = normalizeLocale(rawLocale)
   const seo = SEO_CONTENT[locale] || SEO_CONTENT.id
 
   return {
+    metadataBase: new URL(SITE_URL),
     title: seo.title,
     description: seo.description,
-    keywords: [
-      'Forklift Karawang', 'Forklift Bekasi', 'Sewa Forklift Karawang', 
-      'Rental Forklift Bekasi', 'Jual Forklift Indonesia', 'Warehouse Rack', 
-      'Rak Gudang', 'Pallet Plastik', 'Material Handling Equipment'
-    ],
-    authors: [{ name: 'Keylock Indonesia' }],
+    authors: [{ name: 'PT Key Lock Indonesia' }],
     openGraph: {
+      siteName: 'PT Key Lock Indonesia',
       title: seo.title,
       description: seo.description,
       type: 'website',
-      locale: locale === 'id' ? 'id_ID' : locale === 'zh-Hans' ? 'zh_CN' : 'en_US',
+      locale: getOpenGraphLocale(locale),
     },
   }
 }

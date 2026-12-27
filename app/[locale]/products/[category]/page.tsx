@@ -1,8 +1,20 @@
 import { Suspense } from "react";
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import SearchBar from "./searchbar";
 import { decodeRouteParam, fetchApiJson } from "@/lib/api";
+import {
+  buildAlternates,
+  getOpenGraphLocale,
+  normalizeLocale,
+  type Locale,
+} from "@/lib/seo";
 import { CategoryProductsClient, type CategoryProduct } from "./category-products-client";
+
+interface CategoryApiItem {
+  slug?: string;
+  name?: string;
+}
 
 interface ProductsApiResponse {
   status?: string;
@@ -12,6 +24,68 @@ interface ProductsApiResponse {
   meta?: {
     current_page?: number;
     last_page?: number;
+  };
+}
+
+function formatCategoryFallback(slug: string): string {
+  return slug
+    .replace(/-/g, " ")
+    .replace(/\b\w/g, (ch) => ch.toUpperCase());
+}
+
+async function getCategoryDisplayName(decodedCategory: string, locale: Locale): Promise<string> {
+  const res = await fetchApiJson<CategoryApiItem[] | { data?: CategoryApiItem[] }>(
+    "/api/categories",
+    {
+      timeoutMs: 3000,
+      headers: { "X-Locale": locale },
+    }
+  );
+  if (res.ok && res.data) {
+    const list = Array.isArray(res.data) ? res.data : res.data.data || [];
+    const matched = list.find(
+      (c) => (c.slug || "").trim().toLowerCase() === decodedCategory.toLowerCase()
+    );
+    if (matched?.name && matched.name.trim()) {
+      return matched.name.trim();
+    }
+  }
+  return formatCategoryFallback(decodedCategory);
+}
+
+export async function generateMetadata({
+  params,
+}: {
+  params: Promise<{ locale: string; category: string }>;
+}): Promise<Metadata> {
+  const { locale: rawLocale, category } = await params;
+  const decodedCategory = decodeRouteParam(category);
+  if (!decodedCategory) {
+    return {};
+  }
+
+  const locale = normalizeLocale(rawLocale);
+  const displayName = await getCategoryDisplayName(decodedCategory, locale);
+  const title = `${displayName} | Keylock Indonesia`;
+  const description =
+    locale === "en"
+      ? `Browse ${displayName} catalog from PT Key Lock Indonesia for industrial and warehouse operations.`
+      : locale === "zh-Hans"
+        ? `浏览 PT Key Lock Indonesia 的${displayName}产品目录，适用于工业与仓储作业。`
+        : `Lihat katalog produk ${displayName} dari PT Key Lock Indonesia untuk kebutuhan industri dan pergudangan.`;
+  const alternates = buildAlternates(locale, `/products/${encodeURIComponent(decodedCategory)}`);
+
+  return {
+    title,
+    description,
+    alternates,
+    openGraph: {
+      title,
+      description,
+      url: alternates.canonical as string,
+      type: "website",
+      locale: getOpenGraphLocale(locale),
+    },
   };
 }
 

@@ -8,7 +8,14 @@ import {
   encodeRouteParamForApi,
   fetchApiJson,
   getLocalizedField,
+  resolveImageUrl,
 } from "@/lib/api";
+import {
+  buildAlternates,
+  getOpenGraphLocale,
+  normalizeLocale,
+  truncateDescription,
+} from "@/lib/seo";
 import { ProductDetailClient, type ProductDetailData } from "./product-detail-client";
 
 interface ProductDetailApiResponse {
@@ -41,18 +48,52 @@ export async function generateMetadata({
 }: {
   params: Promise<{ locale: string; category: string; slug: string }>;
 }): Promise<Metadata> {
-  const { locale, category, slug } = await params;
+  const { locale: rawLocale, category, slug } = await params;
+  const decodedCategory = decodeRouteParam(category);
+  const decodedSlug = decodeRouteParam(slug);
 
-  if (!decodeRouteParam(category)) {
+  if (!decodedCategory || !decodedSlug) {
     return {};
   }
 
-  const { invalid } = await getProductDetail(slug, locale);
-  if (invalid) {
+  const locale = normalizeLocale(rawLocale);
+  const { invalid, res } = await getProductDetail(slug, locale);
+  if (invalid || !res?.ok || !res.data?.data) {
     return {};
   }
 
-  return {};
+  const product = res.data.data;
+  const productTitle = getLocalizedField(product.title, locale) || decodedSlug;
+  const rawDesc = getLocalizedField(product.desc, locale);
+  const title = `${productTitle} | Keylock Indonesia`;
+  const description = rawDesc
+    ? truncateDescription(rawDesc, 158)
+    : locale === "en"
+      ? `${productTitle} specification and details from PT Key Lock Indonesia.`
+      : locale === "zh-Hans"
+        ? `PT Key Lock Indonesia 提供的 ${productTitle} 产品详情与参数信息。`
+        : `Detail dan spesifikasi ${productTitle} dari PT Key Lock Indonesia.`;
+
+  const canonicalCategory = product.category_slug?.trim() || decodedCategory;
+  const alternates = buildAlternates(
+    locale,
+    `/products/${encodeURIComponent(canonicalCategory)}/${encodeURIComponent(decodedSlug)}`
+  );
+  const imageUrl = product.image_url ? resolveImageUrl(product.image_url, "") : "";
+
+  return {
+    title,
+    description,
+    alternates,
+    openGraph: {
+      title,
+      description,
+      url: alternates.canonical as string,
+      type: "website",
+      locale: getOpenGraphLocale(locale),
+      ...(imageUrl ? { images: [{ url: imageUrl, alt: productTitle }] } : {}),
+    },
+  };
 }
 
 export default async function ProductDetailPage({

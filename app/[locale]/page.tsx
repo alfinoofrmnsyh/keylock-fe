@@ -1,3 +1,5 @@
+import { cache } from "react"
+import type { Metadata } from "next"
 import { Navbar } from "@/components/navbar"
 import { Hero } from "@/components/hero"
 import { PromoBanner } from "@/components/promo-banner"
@@ -14,12 +16,19 @@ import { Faq } from "@/components/faq"
 import { FinalCta } from "@/components/final-cta"
 import { TrendingProductSection } from "@/components/trending-product-section"
 import { fetchApiJson } from "@/lib/api"
+import {
+  buildAlternates,
+  getOpenGraphLocale,
+  normalizeLocale,
+  truncateDescription,
+  type Locale,
+} from "@/lib/seo"
 import type { HomepageCmsData } from "@/hooks/useHomepage"
 
 export const dynamic = "force-dynamic"
 
 type PageProps = {
-  params: any
+  params: Promise<{ locale: string }> | { locale: string }
 }
 
 interface HomepageApiResponse {
@@ -27,7 +36,25 @@ interface HomepageApiResponse {
   data?: HomepageCmsData
 }
 
-async function getHomepageCmsData(locale: string): Promise<HomepageCmsData | null> {
+const HOME_METADATA_FALLBACK: Record<Locale, { title: string; description: string }> = {
+  id: {
+    title: "Keylock Indonesia | Sewa Forklift & Material Handling",
+    description:
+      "PT Key Lock Indonesia menyediakan sewa forklift, forklift elektrik, scissor lift, material handling, dan industrial tools di Karawang, Cikarang, dan Bekasi.",
+  },
+  en: {
+    title: "Keylock Indonesia | Forklift Rental & Material Handling",
+    description:
+      "PT Key Lock Indonesia provides forklift rental, electric forklifts, scissor lifts, material handling equipment, and industrial tools in Karawang, Cikarang, and Bekasi.",
+  },
+  "zh-Hans": {
+    title: "Keylock Indonesia | 叉车租赁与工业物料搬运设备",
+    description:
+      "PT Key Lock Indonesia 为加拉璜、芝加朗和勿加泗工业区提供叉车租赁、电动叉车、剪叉式升降机、物料搬运设备及工业工具。",
+  },
+}
+
+const getHomepageCmsData = cache(async (locale: string): Promise<HomepageCmsData | null> => {
   const res = await fetchApiJson<HomepageApiResponse>(
     `/api/homepage?locale=${encodeURIComponent(locale)}`,
     { timeoutMs: 3500 }
@@ -36,11 +63,37 @@ async function getHomepageCmsData(locale: string): Promise<HomepageCmsData | nul
     return null
   }
   return res.data.data
+})
+
+export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
+  const resolvedParams = params instanceof Promise ? await params : params
+  const locale = normalizeLocale(resolvedParams?.locale)
+  const cms = await getHomepageCmsData(locale)
+  const fallback = HOME_METADATA_FALLBACK[locale]
+
+  const cmsSubtitle = cms?.hero_section?.subtitle
+  const description = cmsSubtitle
+    ? truncateDescription(cmsSubtitle, 158)
+    : fallback.description
+  const alternates = buildAlternates(locale, "")
+
+  return {
+    title: fallback.title,
+    description,
+    alternates,
+    openGraph: {
+      title: fallback.title,
+      description,
+      url: alternates.canonical as string,
+      type: "website",
+      locale: getOpenGraphLocale(locale),
+    },
+  }
 }
 
 export default async function Page({ params }: PageProps) {
   const resolvedParams = params instanceof Promise ? await params : params
-  const locale = resolvedParams?.locale || "id"
+  const locale = normalizeLocale(resolvedParams?.locale)
   const cms = await getHomepageCmsData(locale)
 
   return (
