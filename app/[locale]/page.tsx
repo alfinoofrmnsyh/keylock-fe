@@ -1,4 +1,3 @@
-import { cache } from "react"
 import type { Metadata } from "next"
 import { Hero } from "@/components/hero"
 import { PromoBanner } from "@/components/promo-banner"
@@ -14,7 +13,7 @@ import { Coverage } from "@/components/coverage"
 import { Faq } from "@/components/faq"
 import { FinalCta } from "@/components/final-cta"
 import { TrendingProductSection } from "@/components/trending-product-section"
-import { fetchApiJson } from "@/lib/api"
+import { getHomepageServerData } from "@/lib/catalog"
 import {
   buildAlternates,
   getOpenGraphLocale,
@@ -22,17 +21,11 @@ import {
   truncateDescription,
   type Locale,
 } from "@/lib/seo"
-import type { HomepageCmsData } from "@/hooks/useHomepage"
 
 export const dynamic = "force-dynamic"
 
 type PageProps = {
   params: Promise<{ locale: string }>
-}
-
-interface HomepageApiResponse {
-  status?: string
-  data?: HomepageCmsData
 }
 
 const HOME_METADATA_FALLBACK: Record<Locale, { title: string; description: string }> = {
@@ -53,21 +46,10 @@ const HOME_METADATA_FALLBACK: Record<Locale, { title: string; description: strin
   },
 }
 
-const getHomepageCmsData = cache(async (locale: string): Promise<HomepageCmsData | null> => {
-  const res = await fetchApiJson<HomepageApiResponse>(
-    `/api/homepage?locale=${encodeURIComponent(locale)}`,
-    { timeoutMs: 3500 }
-  )
-  if (!res.ok || !res.data?.data) {
-    return null
-  }
-  return res.data.data
-})
-
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const resolvedParams = await params
   const locale = normalizeLocale(resolvedParams?.locale)
-  const cms = await getHomepageCmsData(locale)
+  const { cms } = await getHomepageServerData(locale)
   const fallback = HOME_METADATA_FALLBACK[locale]
 
   const cmsSubtitle = cms?.hero_section?.subtitle
@@ -93,51 +75,14 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 export default async function Page({ params }: PageProps) {
   const resolvedParams = await params
   const locale = normalizeLocale(resolvedParams?.locale)
-
-  const [cms, categoriesRes, productsRes, testimonialsRes, galleriesRes, partnersRes] =
-    await Promise.all([
-      getHomepageCmsData(locale),
-      fetchApiJson<any>("/api/categories", { timeoutMs: 6000, revalidate: 300, headers: { "X-Locale": locale } }),
-      fetchApiJson<any>("/api/products", { timeoutMs: 6000, revalidate: 300, headers: { "X-Locale": locale } }),
-      fetchApiJson<any>("/api/testimonials", { timeoutMs: 6000, revalidate: 300, headers: { "X-Locale": locale } }),
-      fetchApiJson<any>("/api/galleries?home=1", { timeoutMs: 6000, revalidate: 300, headers: { "X-Locale": locale } }),
-      fetchApiJson<any>("/api/partners", { timeoutMs: 6000, revalidate: 300 }),
-    ])
-
-  const initialCategories =
-    categoriesRes.ok && categoriesRes.data
-      ? Array.isArray(categoriesRes.data)
-        ? categoriesRes.data
-        : categoriesRes.data.data || []
-      : []
-
-  const initialProducts =
-    productsRes.ok && productsRes.data
-      ? Array.isArray(productsRes.data)
-        ? productsRes.data
-        : productsRes.data.data || []
-      : []
-
-  const initialTestimonials =
-    testimonialsRes.ok && testimonialsRes.data
-      ? Array.isArray(testimonialsRes.data)
-        ? testimonialsRes.data
-        : testimonialsRes.data.data || []
-      : []
-
-  const initialGalleries =
-    galleriesRes.ok && galleriesRes.data
-      ? Array.isArray(galleriesRes.data)
-        ? galleriesRes.data
-        : galleriesRes.data.data || []
-      : []
-
-  const initialPartners =
-    partnersRes.ok && partnersRes.data
-      ? Array.isArray(partnersRes.data)
-        ? partnersRes.data
-        : partnersRes.data.data || []
-      : []
+  const {
+    cms,
+    categories: initialCategories,
+    products: initialProducts,
+    testimonials: initialTestimonials,
+    galleries: initialGalleries,
+    partners: initialPartners,
+  } = await getHomepageServerData(locale)
 
   return (
     <div className="overflow-x-hidden">

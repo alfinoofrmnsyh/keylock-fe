@@ -21,9 +21,14 @@ const availableLocales = [
 interface NavbarProps {
   locale?: string;
   initialCategories?: { name: string; slug: string }[];
+  showArticles?: boolean;
 }
 
-export function Navbar({ locale = "id", initialCategories = [] }: NavbarProps) {
+export function Navbar({
+  locale = "id",
+  initialCategories = [],
+  showArticles = false,
+}: NavbarProps) {
   const [scrolled, setScrolled] = useState(false)
   const [open, setOpen] = useState(false)
   const [langOpen, setLangOpen] = useState(false)
@@ -78,7 +83,9 @@ export function Navbar({ locale = "id", initialCategories = [] }: NavbarProps) {
     { label: t.about, href: `/${locale}/about`, isPage: true, isDropdown: false },
     { label: t.products, href: `/${locale}/products`, isPage: true, isDropdown: true },
     { label: t.gallery, href: `/${locale}/gallery`, isPage: true, isDropdown: false },
-    { label: t.articles, href: `/${locale}/articles`, isPage: true, isDropdown: false },
+    ...(showArticles
+      ? [{ label: t.articles, href: `/${locale}/articles`, isPage: true, isDropdown: false }]
+      : []),
     { label: t.services, href: isAtHomepage ? "#services" : `/${locale}#services`, isPage: false, isDropdown: false },
   ]
 

@@ -56,9 +56,16 @@ function getAttributionParams(): {
   return { utm_source, utm_medium, utm_campaign, gclid, referrer }
 }
 
+let trackingRuntimeEnabled = false
+
+export function setTrackingEnabled(enabled: boolean): void {
+  trackingRuntimeEnabled = enabled
+}
+
 function sendTrackPayload(body: Record<string, unknown>): void {
   if (typeof window === "undefined") return
   if (process.env.NEXT_PUBLIC_DISABLE_ANALYTICS === "true") return
+  if (!trackingRuntimeEnabled) return
   const apiUrl = getApiUrl()
   if (!apiUrl) return
 
@@ -80,7 +87,13 @@ function sendTrackPayload(body: Record<string, unknown>): void {
       },
       body: json,
       keepalive: true,
-    }).catch(() => {})
+    })
+      .then((res) => {
+        if (res.status === 404) {
+          trackingRuntimeEnabled = false
+        }
+      })
+      .catch(() => {})
   } catch {
     // Analytics must never break UX
   }

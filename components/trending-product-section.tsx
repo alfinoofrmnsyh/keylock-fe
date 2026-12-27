@@ -37,11 +37,11 @@ const CONTENT_DICTIONARY: Record<
 interface ProductItem {
   slug: string
   category_slug?: string
-  title: string | Record<string, string>
+  title?: string | Record<string, string>
   desc?: string | Record<string, string>
   image_url?: string
   price?: string
-  trending?: number
+  trending?: number | boolean
 }
 
 interface TrendingProductSectionProps {
