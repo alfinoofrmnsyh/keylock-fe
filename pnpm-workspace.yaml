@@ -1,3 +1,11 @@
 allowBuilds:
   msw: false
   sharp: false
+overrides:
+  cross-spawn: '^7.1.2'
+  domutils: '^4.1.2'
+  hono: '^4.13.28'
+  launder: '^1.7.3'
+  postcss: '^8.5.35'
+  sanitize-html: '^2.19.0'
+  undici: '^7.30.5'
