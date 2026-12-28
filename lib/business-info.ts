@@ -40,6 +40,9 @@ export const BUSINESS_INFO = {
     "Karawang",
     "Cikarang",
     "Bekasi",
+    "Kawasan Industri KIIC",
+    "Kawasan Industri Jababeka",
+    "Kawasan Industri MM2100",
     "Kawasan Industri Jawa Barat",
   ] as const,
   promo: {
@@ -65,9 +68,9 @@ export const BUSINESS_INFO = {
         "zh-Hans": "叉车租赁",
       },
       description: {
-        id: "Layanan sewa forklift untuk operasional pabrik dan gudang dengan promo aktif mulai Rp 8.000.000/bulan di Karawang, Cikarang, Bekasi, dan Jawa Barat.",
-        en: "Industrial forklift rental services for factories and warehouses with an active promotion starting from IDR 8,000,000/month across Karawang, Cikarang, Bekasi, and West Java.",
-        "zh-Hans": "为加拉璜、芝加朗、勿加泗及西爪哇工业区提供工厂与仓库叉车租赁服务，当前优惠每月 8,000,000 印尼盾起。",
+        id: "Layanan sewa & rental forklift Karawang, Cikarang, Bekasi, serta kawasan industri KIIC, Jababeka, dan MM2100 dengan promo aktif mulai Rp 8.000.000/bulan untuk operasional pabrik dan gudang di Jawa Barat.",
+        en: "Industrial forklift rental services for factories and warehouses across Karawang, Cikarang, Bekasi, and KIIC, Jababeka, and MM2100 industrial estates with an active promotion starting from IDR 8,000,000/month.",
+        "zh-Hans": "为加拉璜、芝加朗、勿加泗以及 KIIC、Jababeka 和 MM2100 工业区提供工厂与仓库叉车租赁服务，当前优惠每月 8,000,000 印尼盾起。",
       },
       promoPriceIdr: 8000000,
       promoPeriod: "MONTH",
@@ -189,7 +192,7 @@ export function buildHomeMarkdown(locale: Locale = "id"): string {
   return [
     `# ${BUSINESS_INFO.legalName}`,
     "",
-    `> Penyedia layanan sewa forklift (promo aktif Rp 8.000.000/bulan), penjualan forklift, material handling equipment (hand stacker, pallet mover), dan sistem pallet racking gudang di Karawang, Cikarang, Bekasi, dan kawasan industri Jawa Barat.`,
+    `> PT Key Lock Indonesia melayani sewa & rental forklift Karawang, Cikarang, dan Bekasi (termasuk kawasan industri KIIC, Jababeka, dan MM2100) dengan promo aktif ${BUSINESS_INFO.promo.priceFormatted}, serta penjualan forklift, material handling equipment (hand stacker, pallet mover), dan sistem pallet racking gudang di Jawa Barat.`,
     "",
     "## Layanan Utama",
     ...BUSINESS_INFO.services.map(

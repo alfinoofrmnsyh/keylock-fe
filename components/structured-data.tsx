@@ -26,6 +26,9 @@ export function StructuredData({ locale }: StructuredDataProps) {
     { "@type": "City", name: "Karawang" },
     { "@type": "City", name: "Cikarang" },
     { "@type": "City", name: "Bekasi" },
+    { "@type": "Place", name: "Kawasan Industri KIIC" },
+    { "@type": "Place", name: "Kawasan Industri Jababeka" },
+    { "@type": "Place", name: "Kawasan Industri MM2100" },
     { "@type": "AdministrativeArea", name: "Jawa Barat" },
   ];
 

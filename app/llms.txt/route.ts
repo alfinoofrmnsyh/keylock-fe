@@ -21,7 +21,7 @@ export async function GET() {
   const lines: string[] = [
     `# ${BUSINESS_INFO.legalName}`,
     "",
-    `> PT Key Lock Indonesia menyediakan layanan sewa forklift (promo aktif Rp 8.000.000/bulan), penjualan forklift, material handling equipment (hand stacker, pallet mover), dan sistem pallet racking gudang untuk kawasan industri Karawang, Cikarang, Bekasi, dan Jawa Barat.`,
+    `> PT Key Lock Indonesia melayani sewa & rental forklift Karawang, Cikarang, dan Bekasi (termasuk kawasan industri KIIC, Jababeka, dan MM2100) dengan promo aktif ${BUSINESS_INFO.promo.priceFormatted}, serta penjualan forklift, material handling equipment (hand stacker, pallet mover), dan sistem pallet racking gudang di Jawa Barat.`,
     "",
     "## Halaman Utama (Bahasa Indonesia)",
     `- [Beranda](${base}/id): Halaman utama PT Key Lock Indonesia, ringkasan layanan, promo sewa forklift Rp 8.000.000/bulan, dan katalog produk.`,
@@ -53,7 +53,7 @@ export async function GET() {
   lines.push(
     "",
     "## Layanan & Katalog Produk",
-    `- **Sewa Forklift**: Promo aktif Rp 8.000.000/bulan untuk kebutuhan operasional gudang & pabrik.`,
+    `- **Sewa & Rental Forklift**: Layanan sewa dan rental forklift Karawang, Cikarang, Bekasi (KIIC, Jababeka, MM2100) — promo aktif ${BUSINESS_INFO.promo.priceFormatted} untuk operasional gudang & pabrik.`,
     `- **Penjualan Forklift**: Unit forklift elektrik dan industri untuk operasional jangka panjang.`,
     `- **Material Handling Equipment**: Hand stacker, pallet mover, hand pallet, dan peralatan logistik gudang.`,
     `- **Sistem Pallet Racking Gudang**: Solusi rak gudang industri untuk optimalisasi penyimpanan.`
