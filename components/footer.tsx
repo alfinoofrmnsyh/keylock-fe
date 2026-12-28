@@ -2,16 +2,44 @@
 
 import Link from "next/link"
 import { usePathname } from "next/navigation"
-import { Truck, MapPin, Phone, Mail, MessageCircle, Globe, Send, Share2 } from "lucide-react"
+import { MapPin, Phone, Mail, MessageCircle } from "lucide-react"
 import Image from "next/image"
 import { useContact } from "@/hooks/useContact"
 import { useHomepage } from "@/hooks/useHomepage"
 import { trackButtonClick } from "@/lib/analytics"
+import { BUSINESS_INFO } from "@/lib/business-info"
 
 const COMMON_CONFIG = {
   address: "Jl. Arteri KIIC Rolling Hills Ruko Pacifik Plaza No. 91, Margakaya, Kec. Telukjambe Barat, Karawang, Jawa Barat 41361",
-  email: "info@keylockindonesia.com",
+  email: "infokeylockindonesia@gmail.com",
   google_maps_url: "https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d3965.3055732178386!2d107.264135374785!3d-6.354474862166041!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2e699d800f0c8e61%3A0x6bf0f30e04f4ef5e!2sPT%20KEY%20LOCK%20INDONESIA!5e0!3m2!1sid!2sid!4v1781268373774!5m2!1sid!2sid"
+}
+
+function SocialProfileIcon({ id }: { id: string }) {
+  if (id === "instagram") {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className="size-4" aria-hidden="true">
+        <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
+        <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
+        <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+      </svg>
+    )
+  }
+  if (id === "x") {
+    return (
+      <svg viewBox="0 0 24 24" fill="currentColor" className="size-4" aria-hidden="true">
+        <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" />
+      </svg>
+    )
+  }
+  if (id === "facebook") {
+    return (
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round" className="size-4" aria-hidden="true">
+        <path d="M18 2h-3a5 5 0 0 0-5 5v3H7v4h3v8h4v-8h3l1-4h-4V7a1 1 0 0 1 1-1h3z" />
+      </svg>
+    )
+  }
+  return <MapPin className="size-4" aria-hidden="true" />
 }
 
 const CONTENT_DICTIONARY: Record<string, { description: string; contactTitle: string; waLabel: string; copyright: string; keywords: string; navigation: any[] }> = {
@@ -174,14 +202,17 @@ export function Footer({ locale = "id" }: FooterProps) {
               {currentContent.description}
             </p>
             <div className="mt-2 flex gap-3">
-              {[Globe, Send, Share2].map((Icon, i) => (
+              {BUSINESS_INFO.socialProfiles.map((profile) => (
                 <a
-                  key={i}
-                  href="#"
+                  key={profile.id}
+                  href={profile.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
                   className="flex size-9 items-center justify-center rounded-lg bg-white/5 text-slate-300 transition-colors hover:bg-amber-400 hover:text-navy"
-                  aria-label="Social Link"
+                  aria-label={`${profile.label} PT Key Lock Indonesia`}
+                  title={profile.label}
                 >
-                  <Icon className="size-4" />
+                  <SocialProfileIcon id={profile.id} />
                 </a>
               ))}
             </div>

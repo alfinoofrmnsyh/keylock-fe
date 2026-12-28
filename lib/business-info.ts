@@ -56,9 +56,35 @@ export const BUSINESS_INFO = {
       "zh-Hans": "叉车租赁优惠活动每月 8,000,000 印尼盾起（具体以正式合同条款为准）。",
     } as Record<Locale, string>,
   },
-  // Hanya isi dengan URL profil media sosial / Google Business Profile yang benar-benar terverifikasi.
-  // Jangan tambahkan URL palsu. Jika kosong, properti sameAs tidak dirender di JSON-LD.
-  sameAs: [] as readonly string[],
+  // URL profil media sosial & Google Business Profile resmi terverifikasi
+  socialProfiles: [
+    {
+      id: "instagram",
+      label: "Instagram",
+      url: "https://www.instagram.com/keylock.indonesia",
+    },
+    {
+      id: "x",
+      label: "X (Twitter)",
+      url: "https://x.com/keylock_indo",
+    },
+    {
+      id: "facebook",
+      label: "Facebook",
+      url: "https://www.facebook.com/profile.php?id=61593226096443",
+    },
+    {
+      id: "google_business",
+      label: "Google Business Profile",
+      url: "https://share.google/J1TBlpbf29MmGq5ik",
+    },
+  ] as const,
+  sameAs: [
+    "https://www.instagram.com/keylock.indonesia",
+    "https://x.com/keylock_indo",
+    "https://www.facebook.com/profile.php?id=61593226096443",
+    "https://share.google/J1TBlpbf29MmGq5ik",
+  ] as readonly string[],
   services: [
     {
       id: "forklift_rental",

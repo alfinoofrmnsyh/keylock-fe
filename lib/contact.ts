@@ -8,7 +8,7 @@ export interface ContactInfo {
 export const DEFAULT_CONTACTS = {
   contact1: "6285173013525",
   contact2: "6289699392924",
-  email: "info@keylockindonesia.com",
+  email: "infokeylockindonesia@gmail.com",
   address:
     "Jl. Arteri KIIC Rolling Hills Ruko Pacifik Plaza No. 91, Margakaya, Kec. Telukjambe Barat, Karawang, Jawa Barat 41361",
   googleMapsUrl:

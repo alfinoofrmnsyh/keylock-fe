@@ -80,6 +80,8 @@ export async function GET() {
     `- Area Layanan: ${BUSINESS_INFO.areaServed.join(", ")}`,
     `- Telepon / WhatsApp: ${BUSINESS_INFO.telephone} (${BUSINESS_INFO.whatsappUrl})`,
     `- Email: ${BUSINESS_INFO.email}`,
+    "- Profil Resmi (sameAs):",
+    ...BUSINESS_INFO.socialProfiles.map((profile) => `  - [${profile.label}](${profile.url})`),
     "",
     "## Machine-Readable Endpoints",
     `- [XML Sitemap](${base}/sitemap.xml): Peta situs seluruh halaman terindeks.`,
