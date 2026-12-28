@@ -101,6 +101,12 @@ const CONTENT_DICTIONARY: Record<string, { description: string; contactTitle: st
   }
 }
 
+const LEGAL_LINKS_LABELS: Record<string, { about: string; contact: string; terms: string }> = {
+  id: { about: "Tentang Kami", contact: "Hubungi Kami", terms: "Syarat & Ketentuan" },
+  en: { about: "About Us", contact: "Contact Us", terms: "Terms of Service" },
+  "zh-Hans": { about: "关于我们", contact: "联系我们", terms: "服务条款" },
+}
+
 const FOOTER_GADS_LABELS: Record<string, string> = {
   id: "8m9jCPu8sEceLCd9_xD",
   en: "8m9jCPu8sEceLCd9_xD",
@@ -262,8 +268,21 @@ export function Footer({ locale = "id" }: FooterProps) {
       </div>
 
       <div className="border-t border-white/5 py-6 bg-[#070e1a]">
-        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-6 text-xs text-slate-500 sm:flex-row">
-          <p>© {currentYear} {currentContent.copyright}</p>
+        <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-6 text-xs text-slate-500 sm:flex-row">
+          <div className="flex flex-col items-center gap-2 sm:items-start">
+            <p>© {currentYear} {currentContent.copyright}</p>
+            <nav aria-label="Company and Legal" className="flex flex-wrap items-center justify-center gap-4 text-slate-400 sm:justify-start">
+              <Link href={`/${locale}/about`} className="transition-colors hover:text-amber-300">
+                {(LEGAL_LINKS_LABELS[locale] || LEGAL_LINKS_LABELS.id).about}
+              </Link>
+              <Link href={`/${locale}/contact`} className="transition-colors hover:text-amber-300">
+                {(LEGAL_LINKS_LABELS[locale] || LEGAL_LINKS_LABELS.id).contact}
+              </Link>
+              <Link href={`/${locale}/terms`} className="transition-colors hover:text-amber-300">
+                {(LEGAL_LINKS_LABELS[locale] || LEGAL_LINKS_LABELS.id).terms}
+              </Link>
+            </nav>
+          </div>
           <p className="text-slate-300 tracking-wide text-center sm:text-right font-medium">{currentContent.keywords}</p>
         </div>
       </div>

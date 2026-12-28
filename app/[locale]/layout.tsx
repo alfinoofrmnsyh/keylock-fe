@@ -1,11 +1,12 @@
 import { Analytics } from '@vercel/analytics/next'
 import type { Metadata } from 'next'
 import { Inter, Poppins, Montserrat, Geist_Mono } from 'next/font/google'
-import Script from 'next/script' // <-- 1. Import komponen Script bawaan Next.js
 import '../globals.css'
 import { Navbar } from '@/components/navbar'
 import { Footer } from '@/components/footer'
 import { PageViewTracker } from '@/components/page-view-tracker'
+import { StructuredData } from '@/components/structured-data'
+import { WebMcpTools } from '@/components/webmcp-tools'
 import { getLayoutNavigationData } from '@/lib/catalog'
 import { getOpenGraphLocale, normalizeLocale, SITE_URL } from '@/lib/seo'
 
@@ -110,6 +111,12 @@ export default async function RootLayout({
             style={{ display: "none", visibility: "hidden" }}
           />
         </noscript>
+
+        {/* JSON-LD STRUCTURED DATA (@graph: Organization, LocalBusiness, WebSite, OfferCatalog) */}
+        <StructuredData locale={locale} />
+
+        {/* WEBMCP CLIENT TOOLS (SSR-safe feature detection) */}
+        <WebMcpTools locale={locale} />
 
         {/* VISITOR ANALYTICS TRACKER (hanya aktif jika /api/track tersedia) */}
         <PageViewTracker locale={locale} enabled={trackingEnabled} />

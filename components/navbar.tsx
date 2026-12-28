@@ -6,10 +6,10 @@ import Link from "next/link"
 import { Menu, X, Globe, ChevronDown } from "lucide-react"
 import Image from "next/image"
 
-const menuTranslations: Record<string, { home: string; about: string; services: string; products: string; gallery: string; articles: string; coverage: string; faq: string; cta: string }> = {
-  id: { home: "Beranda", about: "Tentang Kami", services: "Layanan", products: "Produk", gallery: "Galeri Project", articles: "Artikel", coverage: "Cakupan", faq: "FAQ", cta: "Minta Penawaran" },
-  en: { home: "Home", about: "About", services: "Services", products: "Products", gallery: "Project Gallery", articles: "Articles", coverage: "Coverage", faq: "FAQ", cta: "Request Quotation" },
-  "zh-Hans": { home: "首页", about: "关于我们", services: "全方位服务", products: "系列产品", gallery: "项目展厅", articles: "行业文章", coverage: "服务范围", faq: "常见问题", cta: "索取价格" }
+const menuTranslations: Record<string, { home: string; about: string; contact: string; services: string; products: string; gallery: string; articles: string; coverage: string; faq: string; cta: string }> = {
+  id: { home: "Beranda", about: "Tentang Kami", contact: "Kontak", services: "Layanan", products: "Produk", gallery: "Galeri Project", articles: "Artikel", coverage: "Cakupan", faq: "FAQ", cta: "Minta Penawaran" },
+  en: { home: "Home", about: "About", contact: "Contact", services: "Services", products: "Products", gallery: "Project Gallery", articles: "Articles", coverage: "Coverage", faq: "FAQ", cta: "Request Quotation" },
+  "zh-Hans": { home: "首页", about: "关于我们", contact: "联系我们", services: "全方位服务", products: "系列产品", gallery: "项目展厅", articles: "行业文章", coverage: "服务范围", faq: "常见问题", cta: "索取价格" }
 }
 
 const availableLocales = [
@@ -87,6 +87,7 @@ export function Navbar({
       ? [{ label: t.articles, href: `/${locale}/articles`, isPage: true, isDropdown: false }]
       : []),
     { label: t.services, href: isAtHomepage ? "#services" : `/${locale}#services`, isPage: false, isDropdown: false },
+    { label: t.contact, href: `/${locale}/contact`, isPage: true, isDropdown: false },
   ]
 
   const isArticleDetailPage = /^\/(id|en|zh-Hans)\/articles\/[^/]+/.test(pathname)

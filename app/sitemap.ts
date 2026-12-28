@@ -204,6 +204,14 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       changeFrequency: "monthly",
       priority: 0.8,
     }),
+    ...buildLocalizedEntries("/contact", {
+      changeFrequency: "monthly",
+      priority: 0.8,
+    }),
+    ...buildLocalizedEntries("/terms", {
+      changeFrequency: "yearly",
+      priority: 0.5,
+    }),
   ];
 
   // /gallery: hanya dimasukkan jika ada minimal 1 item galeri aktif (hindari halaman kosong)
